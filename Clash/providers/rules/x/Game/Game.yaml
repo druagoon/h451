@@ -18,6 +18,7 @@ payload:
   - DOMAIN-SUFFIX,rpglogs.com,Game
   - DOMAIN-SUFFIX,warcraftlogs.com,Game
   - DOMAIN-SUFFIX,wowhead.com,Game
+  - DOMAIN-SUFFIX,zamimg.com,Game
   - PROCESS-NAME,CurseForge.exe,Game
   - PROCESS-NAME,Curse.Agent.Host.exe,Game
   - PROCESS-NAME,Archon App.exe,Game
