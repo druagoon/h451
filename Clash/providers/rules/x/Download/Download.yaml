@@ -16,26 +16,26 @@ payload:
   # GitHub
   # - DOMAIN,objects.githubusercontent.com
   # - DOMAIN,release-assets.githubusercontent.com # Github releases
-  - DOMAIN-SUFFIX,githubusercontent.com # Github user-generated content
+  - DOMAIN-SUFFIX,githubusercontent.com  # Github user-generated content
 
   # Google
-  - DOMAIN-SUFFIX,dl.google.com # Google core download center
-  - DOMAIN,storage.googleapis.com # Google cloud public storage
-  - DOMAIN-SUFFIX,gvt1.com # Google video transcoding 1
-  - DOMAIN-SUFFIX,gvt2.com # Google video transcoding 2
-  - DOMAIN-SUFFIX,gvt3.com # Google video transcoding 3
-  - DOMAIN-SUFFIX,usercontent.google.com # Google user-generated content
+  - DOMAIN-SUFFIX,dl.google.com  # Google core download center
+  - DOMAIN,storage.googleapis.com  # Google cloud public storage
+  - DOMAIN-SUFFIX,gvt1.com  # Google video transcoding 1
+  - DOMAIN-SUFFIX,gvt2.com  # Google video transcoding 2
+  - DOMAIN-SUFFIX,gvt3.com  # Google video transcoding 3
+  - DOMAIN-SUFFIX,usercontent.google.com  # Google user-generated content
   - DOMAIN-SUFFIX,googleusercontent.com
-  - DOMAIN-SUFFIX,ggpht.com # Google photos
+  - DOMAIN-SUFFIX,ggpht.com  # Google photos
   # - DOMAIN-SUFFIX,photos.google.com # Google photos
   # - DOMAIN-SUFFIX,drive.google.com # Google drive
   # - DOMAIN-SUFFIX,gstatic.com # Google static content
 
   # Amazon
-  - DOMAIN-SUFFIX,cloudfront.net # Amazon CloudFront
-  - DOMAIN-SUFFIX,s3.amazonaws.com # Amazon S3
-  - DOMAIN-SUFFIX,s3-accelerate.amazonaws.com # Amazon S3 accelerate
-  - DOMAIN-WILDCARD,*.s3.*.amazonaws.com # Amazon S3
+  - DOMAIN-SUFFIX,cloudfront.net  # Amazon CloudFront
+  - DOMAIN-SUFFIX,s3.amazonaws.com  # Amazon S3
+  - DOMAIN-SUFFIX,s3-accelerate.amazonaws.com  # Amazon S3 accelerate
+  - DOMAIN-WILDCARD,*.s3.*.amazonaws.com  # Amazon S3
 
   # Cloudflare
   - DOMAIN-SUFFIX,cloudflare.net
@@ -61,36 +61,36 @@ payload:
 
   # VSCode
   # See: https://code.visualstudio.com/docs/setup/network#_common-hostnames
-  - DOMAIN,update.code.visualstudio.com # Visual Studio Code download and update server
-  - DOMAIN,vscode.download.prss.microsoft.com # Visual Studio Code download CDN
-  - DOMAIN,download.visualstudio.microsoft.com # Visual Studio download server, provides dependencies for some VS Code extensions (C++, C#)
-  - DOMAIN-SUFFIX,gallery.vsassets.io # Visual Studio Marketplace
-  - DOMAIN-SUFFIX,gallerycdn.vsassets.io # Visual Studio Marketplace
-  - DOMAIN-SUFFIX,vsassets.io # Visual Studio Marketplace
-  - DOMAIN-SUFFIX,vscode-cdn.net # Visual Studio Code CDN
+  - DOMAIN,update.code.visualstudio.com  # Visual Studio Code download and update server
+  - DOMAIN,vscode.download.prss.microsoft.com  # Visual Studio Code download CDN
+  - DOMAIN,download.visualstudio.microsoft.com  # Visual Studio download server, provides dependencies for some VS Code extensions (C++, C#)
+  - DOMAIN-SUFFIX,gallery.vsassets.io  # Visual Studio Marketplace
+  - DOMAIN-SUFFIX,gallerycdn.vsassets.io  # Visual Studio Marketplace
+  - DOMAIN-SUFFIX,vsassets.io  # Visual Studio Marketplace
+  - DOMAIN-SUFFIX,vscode-cdn.net  # Visual Studio Code CDN
 
   # Mozilla
-  - DOMAIN-SUFFIX,cdn.mozilla.net # Mozilla CDN
+  - DOMAIN-SUFFIX,cdn.mozilla.net  # Mozilla CDN
 
   # Ubuntu
-  - DOMAIN-SUFFIX,cloud-images.ubuntu.com # Ubuntu cloud images
+  - DOMAIN-SUFFIX,cloud-images.ubuntu.com  # Ubuntu cloud images
   # Debian
-  - DOMAIN-SUFFIX,debian.map.fastlydns.net # Debian CDN
+  - DOMAIN-SUFFIX,debian.map.fastlydns.net  # Debian CDN
 
   # K8s
-  - DOMAIN-SUFFIX,dl.k8s.io # K8s download
+  - DOMAIN-SUFFIX,dl.k8s.io  # K8s download
 
   # Maven
-  - DOMAIN-SUFFIX,maven.org # Maven
+  - DOMAIN-SUFFIX,maven.org  # Maven
 
   # Clickhouse
-  - DOMAIN-SUFFIX,repo.clickhouse.com # ClickHouse repo
+  - DOMAIN-SUFFIX,repo.clickhouse.com  # ClickHouse repo
 
   # Vagrant
-  - DOMAIN-SUFFIX,vagrantcloud.com # Vagrant boxes
+  - DOMAIN-SUFFIX,vagrantcloud.com  # Vagrant boxes
 
   # OrbStack
-  - DOMAIN,cdn-images.orbstack.dev # orbstack download images
+  - DOMAIN,cdn-images.orbstack.dev  # orbstack download images
 
   # Discord
   - DOMAIN-SUFFIX,discordapp.com
