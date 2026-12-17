@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - dev
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.14
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Check import sorting (isort)
+        run: uv run isort --check src tests
+
+      - name: Lint and format check (ruff)
+        run: |
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+
+      - name: Static type check (ty)
+        run: uv run ty check src tests
+
+      - name: Run unit tests
+        run: uv run pytest -v
+
+      - name: Validate manifest and local rules
+        run: uv run h451 validate

@@ -1,0 +1,252 @@
+version: 1
+
+sources:
+  metacubex:
+    type: geosite-dat
+    url: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat
+    sha256_url: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat.sha256sum
+  loyalsoldier:
+    type: geosite-dat
+    url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
+    sha256_url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat.sha256sum
+    aliases: {}
+  forecho_broker:
+    type: rule-list
+    format: clash-yaml
+    url: https://raw.githubusercontent.com/forecho/broker-rules/main/rule/Clash/Broker.yaml
+
+defaults:
+  source: metacubex
+  targets:
+    - geosite
+    - quantumultx
+
+targets:
+  geosite:
+    enabled: true
+    output: geosite.dat
+  quantumultx:
+    enabled: true
+    output_dir: quantumultx
+
+rulesets:
+  # Advertising & Privacy
+  category-telemetry:
+    upstream:
+      - category-telemetry
+    policy: Privacy
+
+  category-ads-all:
+    upstream:
+      - category-ads-all
+    local:
+      - rules/custom/advertising.txt
+    policy: Advertising
+
+  # Local Network
+  private:
+    upstream:
+      - private
+    local:
+      - rules/custom/lan.txt
+    policy: DIRECT
+
+  # Porn
+  category-porn:
+    upstream:
+      - category-porn
+    local:
+      - rules/custom/porn.txt
+    policy: Porn
+
+  # Apple
+  apple-intelligence:
+    upstream:
+      - metacubex:apple-intelligence
+    policy: AppleProxy
+
+  apple:
+    upstream:
+      - apple
+    attrs:
+      - cn
+    attr_policies:
+      cn: China
+    policy: Apple
+
+  # Download (CDN large traffic)
+  download:
+    local:
+      - rules/custom/download.txt
+    policy: Download
+
+  # Streaming & Game
+  twitch:
+    upstream:
+      - twitch
+    policy: Streaming
+
+  youtube:
+    upstream:
+      - youtube
+    policy: Streaming
+
+  tiktok:
+    upstream:
+      - tiktok
+    policy: TikTok
+
+  game:
+    local:
+      - rules/custom/game.txt
+    policy: Game
+
+  # AI
+  anthropic:
+    upstream:
+      - anthropic
+    policy: AI
+
+  openai:
+    upstream:
+      - openai
+    policy: AI
+
+  category-ai-!cn:
+    upstream:
+      - category-ai-!cn
+    policy: AI
+
+  # Social Media & E-Commerce
+  github:
+    upstream:
+      - github
+    policy: GitHub
+
+  telegram:
+    upstream:
+      - telegram
+    policy: Telegram
+
+  twitter:
+    upstream:
+      - twitter
+    policy: Twitter
+
+  ebay:
+    upstream:
+      - ebay
+    attrs:
+      - cn
+    attr_policies:
+      cn: China
+    local:
+      - rules/custom/ebay.txt
+    policy: eBay
+
+  paypal:
+    upstream:
+      - paypal
+    attrs:
+      - cn
+    attr_policies:
+      cn: China
+    policy: PayPal
+
+  # Finance: Bank (standalone exports + combined group)
+  ifast:
+    local:
+      - rules/custom/bank/ifast.txt
+    policy: iFAST
+
+  ocbc:
+    local:
+      - rules/custom/bank/ocbc.txt
+    policy: OCBC
+
+  wise:
+    local:
+      - rules/custom/bank/wise.txt
+    policy: Wise
+
+  bank:
+    include:
+      - ifast
+      - ocbc
+      - wise
+    policy: Bank
+
+  # Finance: Broker (standalone exports + external + combined group)
+  chief:
+    local:
+      - rules/custom/broker/chief.txt
+    policy: Chief
+
+  futu:
+    local:
+      - rules/custom/broker/futu.txt
+    policy: Futu
+
+  ibkr:
+    local:
+      - rules/custom/broker/ibkr.txt
+    policy: IBKR
+
+  tiger:
+    local:
+      - rules/custom/broker/tiger.txt
+    policy: Tiger
+
+  broker:
+    external:
+      - forecho_broker
+    include:
+      - chief
+      - futu
+      - ibkr
+      - tiger
+    policy: Broker
+
+  # Cloud
+  amazon:
+    upstream:
+      - amazon
+    local:
+      - rules/custom/amazon.txt
+    policy: Amazon
+
+  onedrive:
+    upstream:
+      - onedrive
+    policy: OneDrive
+
+  microsoft:
+    upstream:
+      - microsoft
+    policy: Microsoft
+
+  google:
+    upstream:
+      - google
+    policy: Google
+
+  # China
+  cn:
+    upstream:
+      - cn
+    local:
+      - rules/custom/china.txt
+    policy: China
+
+  # Optional combined policy groups (enable as needed without affecting standalone rulesets):
+  # streaming:
+  #   include:
+  #     - twitch
+  #     - youtube
+  #   policy: Streaming
+  # ai:
+  #   include:
+  #     - anthropic
+  #     - openai
+  #     - category-ai-!cn
+  #   policy: AI

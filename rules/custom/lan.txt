@@ -1,0 +1,8 @@
+# Router managed domains
+routerlogin.net
+routerlogin.com
+tplogin.cn
+tplinkwifi.net
+tplinklogin.net
+melogin.cn
+falogin.cn

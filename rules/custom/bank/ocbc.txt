@@ -1,0 +1,13 @@
+# https://github.com/Bwy999/Surge/blob/master/Ruleset/OCBC.list
+# OCBC Bank
+ocbc.com
+# CDN
+# full:ocbcstack-prd-cdn.ascentismedia.com
+# Surveys (Qualtrics, OCBC tenant)
+# full:ocbc.au1.qualtrics.com
+# full:zn1z6ngdutm8gqq18-ocbc.siteintercept.qualtrics.com
+# Analytics (Adobe, OCBC tenant)
+# full:overseachinesebankingcorporationlimited.sc.omtrdc.net
+# full:overseachinesebankin.tt.omtrdc.net
+# full:ocbc.demdex.net
+# full:ocbc.data.adobedc.net

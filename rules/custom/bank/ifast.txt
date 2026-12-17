@@ -1,0 +1,27 @@
+# https://github.com/StricklandF/Filter/blob/main/iFastGB.list
+# https://github.com/Bwy999/Surge/blob/master/Ruleset/HKBank.list
+# iFAST Global Bank
+fsmone.com
+fsmone.com.hk
+fsmone.com.my
+fundsupermart.com
+ifastcapital.com.my
+ifastcorp.com
+ifastfinancial.com
+ifastfinancial.com.hk
+ifastfinancial.co.in
+ifastgb.com
+ifastgm.com.hk
+ifastgm.com.sg
+ifastgp.com
+ifastgp.com.hk
+ifastnetwork.com
+ifastglobalview.com
+ifastps.com.cn
+ifasttv.com
+# full:igb-ai-cs-communication-app-prod.azurewebsites.net
+# full:jylcpxrv.r.eu-west-2.awstrack.me
+# iFAST live chat (Teams channel)
+# full:go.trouter.teams.microsoft.com
+# iFAST anti-fraud SDK (Zimperium zDefend)
+zimperium.com

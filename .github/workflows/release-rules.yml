@@ -1,0 +1,148 @@
+name: Release Rules
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - manifest.yaml
+      - rules/**
+      - src/**
+      - pyproject.toml
+      - uv.lock
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+    inputs:
+      force_publish:
+        description: Force publish even when artifacts are unchanged
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-rules
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.14
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Build rule artifacts
+        run: uv run h451 build --output dist
+
+      - name: Smoke test geosite.dat with Mihomo
+        run: |
+          set -euo pipefail
+          URL=$(curl -fsSL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest \
+            | python3 -c 'import json,sys; assets=json.load(sys.stdin)["assets"]; cands=[a["browser_download_url"] for a in assets if "mihomo-linux-amd64-" in a["name"] and a["name"].endswith(".gz")]; print(next((u for u in cands if "compatible" in u), cands[0]))')
+          curl -fsSL -o /tmp/mihomo.gz "$URL"
+          gunzip -f /tmp/mihomo.gz
+          chmod +x /tmp/mihomo
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          meta = json.loads(Path("dist/metadata.json").read_text(encoding="utf-8"))
+          rules = []
+          for item in meta["geosite_tags"]:
+              tag = item["tag"]
+              rules.append(f"  - GEOSITE,{tag},DIRECT")
+              for attr in item["attrs"]:
+                  rules.append(f"  - GEOSITE,{tag}@{attr},DIRECT")
+          rules.append("  - MATCH,DIRECT")
+
+          config = "\n".join([
+              "mixed-port: 7890",
+              "mode: rule",
+              "geodata-mode: true",
+              "geo-auto-update: false",
+              "rules:",
+              *rules,
+              "",
+          ])
+          Path("/tmp/mihomo-smoke.yaml").write_text(config, encoding="utf-8")
+          PY
+
+          /tmp/mihomo -v
+          /tmp/mihomo -t -d dist -f /tmp/mihomo-smoke.yaml
+
+      - name: Check for artifact changes against release branch
+        id: check_diff
+        run: |
+          set -euo pipefail
+          NEW_HASH=$(python3 -c 'import json; print(json.load(open("dist/metadata.json"))["content_hash"])')
+          echo "new_hash=$NEW_HASH" >> "$GITHUB_OUTPUT"
+
+          OLD_HASH=""
+          if git ls-remote --exit-code --heads origin release >/dev/null 2>&1; then
+            git fetch --depth=1 origin release:refs/remotes/origin/release
+            OLD_HASH=$(git show origin/release:metadata.json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("content_hash",""))' || true)
+          fi
+          echo "old_hash=$OLD_HASH" >> "$GITHUB_OUTPUT"
+
+          FORCE="${{ inputs.force_publish || 'false' }}"
+          if [ "$NEW_HASH" = "$OLD_HASH" ] && [ "$FORCE" != "true" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Artifacts unchanged ($NEW_HASH); skipping publish."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Publishing updated artifacts ($OLD_HASH -> $NEW_HASH)."
+          fi
+
+      - name: Publish orphan release branch
+        if: steps.check_diff.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          STAGE=$(mktemp -d)
+          cp -R dist/. "$STAGE"/
+          cd "$STAGE"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan release
+          git add -A
+          git commit -q -m "chore(release): update geosite and quantumultx rules (${{ steps.check_diff.outputs.new_hash }})"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin release
+
+      - name: Publish GitHub Release (latest)
+        if: steps.check_diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest \
+              dist/geosite.dat \
+              dist/geosite.dat.sha256sum \
+              dist/report.md \
+              --clobber
+            gh release edit latest --notes-file dist/report.md
+          else
+            gh release create latest \
+              dist/geosite.dat \
+              dist/geosite.dat.sha256sum \
+              dist/report.md \
+              --title "Latest Geosite Rules" \
+              --notes-file dist/report.md \
+              --target "${{ github.sha }}"
+          fi
+
+      - name: Write job summary
+        run: cat dist/report.md >> "$GITHUB_STEP_SUMMARY"

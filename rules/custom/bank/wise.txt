@@ -1,0 +1,4 @@
+# https://github.com/StricklandF/Filter/blob/main/Wise.list
+# Wise
+wise.com
+transferwise.com

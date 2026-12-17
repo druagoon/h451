@@ -1,0 +1,17 @@
+# Tiger Brokers
+itiger.cn
+itigergrowtha.com
+itigergrowth.com
+skytigris.cn
+tigerbrokers.com.sg
+tigerbrokers.com.au
+tigersecurities.com
+tigertech.net
+tigertech.sg
+tigrwd.com
+regexp:(^|\.)laohu\d{1,}\.com$
+wildcard:laohu?.com
+# keyword:skytigris
+# keyword:tigrwd
+# keyword:tradeup
+# keyword:itigerup

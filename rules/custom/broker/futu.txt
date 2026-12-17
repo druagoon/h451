@@ -1,0 +1,3 @@
+# Futu Securities
+regexp:(^|\.)futu\d{1,}\.com$
+wildcard:futu?.com

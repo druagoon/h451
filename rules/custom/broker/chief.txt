@@ -1,0 +1,16 @@
+# https://github.com/zhx60403/hk-finance-app-rules/blob/main/loon/brokerage.list
+# Chief Securities
+chiefgroup.com.hk
+chiefsecurities.com.hk
+chief.com.hk
+chief-sec.com.hk
+chieftrade.com
+cg1979.com
+zft2000.com
+zft2025.com
+keyword:chiefgroup
+keyword:chiefsecurities
+keyword:chief-sec
+keyword:chieftrade
+keyword:chieftrader
+keyword:chief

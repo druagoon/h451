@@ -2,52 +2,41 @@
 
 ## Project Overview
 
-`h451` (HTTP 451 Unavailable For Legal Reasons) is a repository for managing network proxy configuration rules and associated icon assets. It primarily supports **Clash** and **QuantumultX** proxy clients.
+`h451` (HTTP 451 Unavailable For Legal Reasons) compiles curated upstream `geosite.dat` categories, optional external domain lists, and custom local domain rules into:
 
-The project structure is organized by proxy client type and assets:
-
-- **Clash/**: Contains YAML-based rule providers.
-- **QuantumultX/**: Contains `.list` formatted rule files.
-- **Assets/**: Holds icons (Source and processed 144x144 versions).
+- A trimmed custom `geosite.dat` (and `.sha256sum`) for **Mihomo / Clash Verge Rev**.
+- Modular `.list` filter files (including `<ruleset>@<attr>.list` splits) for **Quantumult X**.
+- Processed 144x144 icon assets under `Assets/IconSet/Color/`.
 
 ## Technologies & Standards
 
-- **Rule Formats**: YAML (Clash), Plain-text/List (QuantumultX).
-- **Automation**: GNU Make, Shell Scripting.
-- **Image Processing**: `sips` (macOS native tool) used for resampling icon assets.
+- **Runtime**: Python 3.14 managed via `uv` and `pyproject.toml`.
+- **Core Libraries**: `protobuf` (dynamic V2Ray `GeoSiteList` descriptor), `pydantic` v2, `pyyaml`.
+- **Quality Tooling**: `isort`, `ruff`, `ty`, `pytest`.
+- **CI/CD**: GitHub Actions (`.github/workflows/ci.yml`, `.github/workflows/release-rules.yml`) including `mihomo -t` smoke validation.
+- **Image Processing**: `sips` (macOS native tool) via `scripts/resample.sh`.
 
 ## Directory Structure
 
-- `Assets/IconSet/`:
-  - `Source/`: High-resolution source icons.
-  - `Color/`: Processed icons resized to 144x144 (used in proxy client UIs).
-- `Clash/providers/rules/x/`: Categorized rule providers for Clash (e.g., Amazon, OpenAI, Twitter).
-- `QuantumultX/rules/x/`: Categorized rule lists for QuantumultX.
-- `scripts/convert_rules.py`: Converts Clash rules to QuantumultX lists.
-- `scripts/resample.sh`: A shell script to batch process icons from `Source/` to `Color/`.
-- `GNUmakefile`: Includes common dev-tools (likely part of a larger dotfiles setup).
+- `manifest.yaml`: Declarative sources, defaults, targets, and ruleset definitions.
+- `rules/custom/`: Local domain-only DSL files (`.txt`).
+- `src/h451/`: Rule compiler package (`ir.py`, `geosite_codec.py`, `manifest.py`, `fetcher.py`, `sources/`, `emitters/`, `pipeline.py`, `cli.py`).
+- `tests/`: Offline `pytest` test suite.
+- `Assets/IconSet/`: `Source/` high-res icons and `Color/` 144x144 icons.
+- `scripts/resample.sh`: Batch icon resampler.
 
 ## Common Operations
 
-### Icon Processing
-
-To regenerate processed icons from source images, run:
-
 ```bash
-./scripts/resample.sh
+make sync      # Install/sync Python dependencies
+make check     # Run isort, ruff check/format, ty, and pytest
+make validate  # Validate manifest.yaml and rules/custom/** offline
+make build     # Fetch sources and emit dist/geosite.dat + dist/quantumultx/*.list
+make resample  # Regenerate 144x144 icons
 ```
-
-_Note: This script requires `sips` (standard on macOS)._
-
-### Rule Management
-
-Rules are added or modified manually in the respective `.yaml` or `.list` files under `Clash/` or `QuantumultX/`.
-
-- Clash rules use the `payload` format with `DOMAIN-SUFFIX` or similar tags.
-- QuantumultX rules use the `HOST-SUFFIX` format.
 
 ## Development Conventions
 
-- **Language Policy**: Conversation is in Simplified Chinese, but all source code, comments, git commits and project artifacts must be in **English**.
-- **Organization**: Rules are categorized into subdirectories (e.g., `OpenAI`, `China`, `Twitter`) for easy management.
-- **Version Control**: Do not commit files in ignored paths (e.g., `Clash/providers/proxies/`).
+- **Language Policy**: Conversation is in Simplified Chinese, while all source code, comments, git commits, and repository docs must be in **English**.
+- **Domain-Only Rule Base**: Non-domain rules (such as `PROCESS-NAME`, `IP-CIDR`, `GEOIP`) are intentionally excluded from `rules/custom/` and filtered out from external rule lists; keep client-specific process/IP rules in client configs.
+- **Branch Model**: Develop on `dev` / feature branches, merge into `master` when ready; generated artifacts are published only to the `release` orphan branch and GitHub Releases (never commit `dist/` or `.cache/`).

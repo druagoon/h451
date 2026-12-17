@@ -1,0 +1,21 @@
+51fengliu.com
+regexp:^(.+\.)?([0-9]+img|img[0-9]+)\.xyz$
+
+# 91porn
+91porn.com
+btc620.com
+cdn77.org
+killcovid2021.com
+
+# Huangguo
+huangguoac.com
+huangguoai.com
+hfdqcn.cn
+
+# MissAV
+fourhoi.com
+nineyu.com
+surrit.com
+
+# JavDB
+# wildcard:javdb*.com

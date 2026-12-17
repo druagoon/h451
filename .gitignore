@@ -169,3 +169,13 @@ poetry.toml
 
 # LSP config files
 pyrightconfig.json
+
+### User ###
+# rumdl cache
+.rumdl_cache/
+
+# ryl cache
+.ryl_cache/
+
+### h451 ###
+.cache/
