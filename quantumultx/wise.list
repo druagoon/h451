@@ -1,0 +1,5 @@
+# Ruleset: wise
+# Default Policy: Wise
+# Total Rules: 2
+HOST-SUFFIX,transferwise.com,Wise
+HOST-SUFFIX,wise.com,Wise

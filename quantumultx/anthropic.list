@@ -1,0 +1,24 @@
+# Ruleset: anthropic
+# Default Policy: AI
+# Total Rules: 21
+HOST,http-intake.logs.us5.datadoghq.com,AI
+HOST,o1158394.ingest.us.sentry.io,AI
+HOST,servd-anthropic-website.b-cdn.net,AI
+HOST-SUFFIX,ant.dev,AI
+HOST-SUFFIX,anthropic.com,AI
+HOST-SUFFIX,anthropic.team,AI
+HOST-SUFFIX,antspace.dev,AI
+HOST-SUFFIX,chatbotclaude.com,AI
+HOST-SUFFIX,clau.de,AI
+HOST-SUFFIX,claude.ai,AI
+HOST-SUFFIX,claude.app,AI
+HOST-SUFFIX,claude.com,AI
+HOST-SUFFIX,claude.dev,AI
+HOST-SUFFIX,claude.new,AI
+HOST-SUFFIX,claude.site,AI
+HOST-SUFFIX,claudeacademy.com,AI
+HOST-SUFFIX,claudemcpclient.com,AI
+HOST-SUFFIX,claudemcpcontent.com,AI
+HOST-SUFFIX,claudepages.dev,AI
+HOST-SUFFIX,claudestudio.com,AI
+HOST-SUFFIX,claudeusercontent.com,AI
