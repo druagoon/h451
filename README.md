@@ -46,6 +46,6 @@ GitHub Actions builds artifacts on changes and on a daily schedule, publishing t
 ## Icon Assets
 
 ```shell
-# Resample source icons to 144x144 under Assets/IconSet/Color/
+# Resample source icons to 144x144 under assets/icons/color/
 make resample
 ```

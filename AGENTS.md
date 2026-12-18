@@ -6,7 +6,7 @@
 
 - A trimmed custom `geosite.dat` (and `.sha256sum`) for **Mihomo / Clash Verge Rev**.
 - Modular `.list` filter files (including `<ruleset>@<attr>.list` splits) for **Quantumult X**.
-- Processed 144x144 icon assets under `Assets/IconSet/Color/`.
+- Processed 144x144 icon assets under `assets/icons/color/`.
 
 ## Technologies & Standards
 
@@ -22,7 +22,7 @@
 - `rules/custom/`: Local domain-only DSL files (`.txt`).
 - `src/h451/`: Rule compiler package (`ir.py`, `geosite_codec.py`, `manifest.py`, `fetcher.py`, `sources/`, `emitters/`, `pipeline.py`, `cli.py`).
 - `tests/`: Offline `pytest` test suite.
-- `Assets/IconSet/`: `Source/` high-res icons and `Color/` 144x144 icons.
+- `assets/icons/`: `source/` high-res icons and `color/` 144x144 icons.
 - `scripts/resample.sh`: Batch icon resampler.
 
 ## Common Operations
