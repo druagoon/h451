@@ -9,7 +9,7 @@ tigersecurities.com
 tigertech.net
 tigertech.sg
 tigrwd.com
-regexp:(^|\.)laohu\d{1,}\.com$
+regexp:(^|\.)laohu[0-9]+\.com$
 wildcard:laohu?.com
 # keyword:skytigris
 # keyword:tigrwd
