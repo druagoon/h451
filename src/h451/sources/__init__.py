@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from h451.sources.dsl import (
-    ParsedDsl,
+    ParsedDSL,
     parse_dsl,
     parse_rule_spec,
 )
@@ -13,7 +13,7 @@ from h451.sources.rule_list import (
 )
 
 __all__ = [
-    "ParsedDsl",
+    "ParsedDSL",
     "ParsedRuleList",
     "parse_dsl",
     "parse_rule_list",

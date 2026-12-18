@@ -9,7 +9,9 @@ sources:
     type: geosite-dat
     url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
     sha256_url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat.sha256sum
-    aliases: {}
+  217heidai:
+    type: geosite-dat
+    url: https://raw.githubusercontent.com/217heidai/adblockfilters/dist/adblockv2raylite.dat
   forecho_broker:
     type: rule-list
     format: clash-yaml
@@ -39,6 +41,7 @@ rulesets:
   category-ads-all:
     upstream:
       - category-ads-all
+      - 217heidai:category-ads-all
     local:
       - rules/custom/advertising.txt
     policy: Advertising
@@ -155,6 +158,8 @@ rulesets:
 
   # Finance: Bank (standalone exports + combined group)
   ifast:
+    upstream:
+      - ifast
     local:
       - rules/custom/bank/ifast.txt
     policy: iFAST
@@ -165,6 +170,8 @@ rulesets:
     policy: OCBC
 
   wise:
+    upstream:
+      - wise
     local:
       - rules/custom/bank/wise.txt
     policy: Wise
@@ -183,19 +190,25 @@ rulesets:
     policy: Chief
 
   futu:
+    upstream:
+      - futu
     local:
       - rules/custom/broker/futu.txt
     policy: Futu
 
   ibkr:
+    upstream:
+      - ibkr
     local:
       - rules/custom/broker/ibkr.txt
     policy: IBKR
 
-  tiger:
+  itiger:
+    upstream:
+      - itiger
     local:
-      - rules/custom/broker/tiger.txt
-    policy: Tiger
+      - rules/custom/broker/itiger.txt
+    policy: iTiger
 
   broker:
     external:
@@ -204,7 +217,7 @@ rulesets:
       - chief
       - futu
       - ibkr
-      - tiger
+      - itiger
     policy: Broker
 
   # Cloud
@@ -238,15 +251,15 @@ rulesets:
       - rules/custom/china.txt
     policy: China
 
-  # Optional combined policy groups (enable as needed without affecting standalone rulesets):
-  # streaming:
-  #   include:
-  #     - twitch
-  #     - youtube
-  #   policy: Streaming
-  # ai:
-  #   include:
-  #     - anthropic
-  #     - openai
-  #     - category-ai-!cn
-  #   policy: AI
+    # Optional combined policy groups (enable as needed without affecting standalone rulesets):
+    # streaming:
+    #   include:
+    #     - twitch
+    #     - youtube
+    #   policy: Streaming
+    # ai:
+    #   include:
+    #     - anthropic
+    #     - openai
+    #     - category-ai-!cn
+    #   policy: AI

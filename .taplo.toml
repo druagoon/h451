@@ -1,0 +1,24 @@
+## https://taplo.tamasfe.dev/configuration/file.html
+
+exclude = ["**/.cache/**", "**/.git/**", "**/.venv/**", "**/dist/**"]
+
+[formatting]
+allowed_blank_lines = 1
+array_auto_collapse = false
+indent_string = "  "
+
+[[rule]]
+include = [".taplo.toml", "taplo.toml"]
+keys = ["exclude", "formatting", "include", "rule"]
+
+[rule.formatting]
+reorder_arrays = true
+reorder_keys = true
+
+[[rule]]
+include = ["**/pyproject.toml"]
+keys = ["dependency-groups", "project.dependencies"]
+
+[rule.formatting]
+reorder_arrays = true
+reorder_keys = true

@@ -1,15 +1,6 @@
 name: Release Rules
 
 on:
-  push:
-    branches:
-      - master
-    paths:
-      - manifest.yaml
-      - rules/**
-      - src/**
-      - pyproject.toml
-      - uv.lock
   schedule:
     - cron: "0 20 * * *"
   workflow_dispatch:

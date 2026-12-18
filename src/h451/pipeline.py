@@ -29,7 +29,7 @@ from h451.manifest import (
     load_manifest,
 )
 from h451.sources.dsl import (
-    ParsedDsl,
+    ParsedDSL,
     load_dsl_file,
     parse_rule_spec,
 )
@@ -302,7 +302,7 @@ def build_project(
             collected.extend(parsed_externals[ext_name].rules)
 
         for local_path in cfg.local:
-            parsed_dsl: ParsedDsl = load_dsl_file(_resolve_local_path(manifest_path, local_path))
+            parsed_dsl: ParsedDSL = load_dsl_file(_resolve_local_path(manifest_path, local_path))
             collected.extend(parsed_dsl.rules)
             excludes.extend(parsed_dsl.excludes)
 

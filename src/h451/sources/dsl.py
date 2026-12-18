@@ -26,7 +26,7 @@ _PREFIX_MAP: dict[str, DomainType] = {
 
 
 @dataclass(slots=True, frozen=True)
-class ParsedDsl:
+class ParsedDSL:
     """Result of parsing a local DSL file."""
 
     rules: tuple[DomainRule, ...]
@@ -92,7 +92,7 @@ def parse_rule_spec(spec: str, *, allow_attrs: bool = True) -> DomainRule:
     return normalize_rule(kind, value, attrs)
 
 
-def parse_dsl(text: str, *, source_name: str = "<dsl>") -> ParsedDsl:
+def parse_dsl(text: str, *, source_name: str = "<dsl>") -> ParsedDSL:
     """Parse a multi-line local DSL string into rules and exclusions.
 
     Args:
@@ -100,7 +100,7 @@ def parse_dsl(text: str, *, source_name: str = "<dsl>") -> ParsedDsl:
         source_name: Label used in error messages.
 
     Returns:
-        `ParsedDsl` containing included rules and `!` exclusions.
+        `ParsedDSL` containing included rules and `!` exclusions.
 
     Raises:
         ValueError: If any line has invalid DSL or regex syntax.
@@ -128,10 +128,10 @@ def parse_dsl(text: str, *, source_name: str = "<dsl>") -> ParsedDsl:
         except ValueError as err:
             raise ValueError(f"{source_name}:{line_no}: {err}") from err
 
-    return ParsedDsl(rules=tuple(rules), excludes=tuple(excludes))
+    return ParsedDSL(rules=tuple(rules), excludes=tuple(excludes))
 
 
-def load_dsl_file(path: Path) -> ParsedDsl:
+def load_dsl_file(path: Path) -> ParsedDSL:
     """Read and parse a local DSL file from disk."""
     if not path.is_file():
         raise FileNotFoundError(f"Local rule file not found: {path}")

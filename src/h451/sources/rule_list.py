@@ -1,4 +1,4 @@
-"""Parsers for external rule lists (`clash-yaml`, `qx-list`, `domain-text`)."""
+"""Parsers for external rule lists (`clash-yaml`, `qx-list`, `surge-list`, `surge-domainset`, `domain-text`)."""
 
 from __future__ import annotations
 
@@ -40,19 +40,70 @@ class ParsedRuleList:
     skipped_by_type: dict[str, int]
 
 
-def _parse_comma_rule_lines(lines: Iterable[str]) -> ParsedRuleList:
-    """Parse comma-separated Clash or Quantumult X rule lines."""
+def _split_regex_field(rest: str) -> str:
+    r"""Extract the regex pattern before the first top-level unescaped comma.
+
+    Keeps commas inside `{m,n}` quantifiers, `[...]` character classes, and
+    escaped `\,` sequences while discarding trailing policy or option fields.
+    """
+    escaped = False
+    in_char_class = False
+    brace_depth = 0
+
+    for idx, ch in enumerate(rest):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\":
+            escaped = True
+            continue
+        if ch == "[" and not in_char_class:
+            in_char_class = True
+            continue
+        if ch == "]" and in_char_class:
+            in_char_class = False
+            continue
+        if not in_char_class:
+            if ch == "{":
+                brace_depth += 1
+                continue
+            if ch == "}" and brace_depth > 0:
+                brace_depth -= 1
+                continue
+            if ch == "," and brace_depth == 0:
+                return rest[:idx].strip()
+
+    return rest.strip()
+
+
+def _strip_inline_comment(line: str, markers: tuple[str, ...]) -> str:
+    """Strip the earliest inline comment marker from a line."""
+    cut = len(line)
+    for marker in markers:
+        idx = line.find(marker)
+        if idx != -1 and idx < cut:
+            cut = idx
+    return line[:cut].strip()
+
+
+def _parse_comma_rule_lines(lines: Iterable[str], *, allow_slash_comments: bool = False) -> ParsedRuleList:
+    """Parse comma-separated Clash, Quantumult X, or Surge rule lines."""
     rules: list[DomainRule] = []
     skipped: Counter[str] = Counter()
+    comment_prefixes = ("#", ";", "//") if allow_slash_comments else ("#", ";")
+    inline_markers = ("#", "//") if allow_slash_comments else ("#",)
 
     for raw_line in lines:
         stripped = raw_line.strip()
-        if not stripped or stripped.startswith(("#", ";")):
+        if not stripped or stripped.startswith(comment_prefixes):
             continue
 
-        # Preserve '#' inside DOMAIN-REGEX patterns unless explicitly separated after a comma?
-        # Standard Clash/QX rule lines put inline comments after the rule fields.
-        rule_part = stripped if stripped.upper().startswith("DOMAIN-REGEX,") else stripped.split("#", 1)[0].strip()
+        if stripped.upper().startswith("DOMAIN-REGEX,"):
+            _, rest = stripped.split(",", 1)
+            rules.append(normalize_rule(DomainType.REGEX, _split_regex_field(rest)))
+            continue
+
+        rule_part = _strip_inline_comment(stripped, inline_markers)
         if not rule_part:
             continue
 
@@ -70,6 +121,18 @@ def _parse_comma_rule_lines(lines: Iterable[str]) -> ParsedRuleList:
         rules.append(normalize_rule(domain_kind, parts[1]))
 
     return ParsedRuleList(rules=tuple(rules), skipped_by_type=dict(skipped))
+
+
+def _parse_surge_domainset_lines(lines: Iterable[str]) -> ParsedRuleList:
+    """Parse Surge `DOMAIN-SET` lines (`example.com` -> full, `.example.com` -> suffix)."""
+    rules: list[DomainRule] = []
+    for raw_line in lines:
+        entry = _strip_inline_comment(raw_line.strip(), ("#", ";", "//"))
+        if not entry:
+            continue
+        kind = DomainType.SUFFIX if entry.startswith(".") else DomainType.FULL
+        rules.append(normalize_rule(kind, entry))
+    return ParsedRuleList(rules=tuple(rules), skipped_by_type={})
 
 
 def parse_rule_list(text: str, fmt: RuleListFormat, *, source_name: str = "<external>") -> ParsedRuleList:
@@ -96,10 +159,16 @@ def parse_rule_list(text: str, fmt: RuleListFormat, *, source_name: str = "<exte
         payload = loaded.get("payload")
         if not isinstance(payload, list):
             raise ValueError(f"Expected 'payload' list in clash-yaml source {source_name}")
-        return _parse_comma_rule_lines(str(item) for item in payload)
+        return _parse_comma_rule_lines((str(item) for item in payload), allow_slash_comments=False)
 
     if fmt is RuleListFormat.QX_LIST:
-        return _parse_comma_rule_lines(text.splitlines())
+        return _parse_comma_rule_lines(text.splitlines(), allow_slash_comments=False)
+
+    if fmt is RuleListFormat.SURGE_LIST:
+        return _parse_comma_rule_lines(text.splitlines(), allow_slash_comments=True)
+
+    if fmt is RuleListFormat.SURGE_DOMAINSET:
+        return _parse_surge_domainset_lines(text.splitlines())
 
     parsed_dsl = parse_dsl(text, source_name=source_name)
     if parsed_dsl.excludes:

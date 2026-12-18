@@ -1,4 +1,5 @@
 # https://github.com/Bwy999/Surge/blob/master/Ruleset/OCBC.list
+# https://github.com/StricklandF/Filter/blob/main/OCBC.list
 # OCBC Bank
 ocbc.com
 # CDN

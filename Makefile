@@ -17,10 +17,25 @@ fix:
 	uv run ruff check --fix
 	uv run ty check --fix
 
-.PHONY: format
-format:
+.PHONY: fmt-markdown
+fmt-markdown:
+	rumdl check --fix && rumdl fmt
+
+.PHONY: fmt-toml
+fmt-toml:
+	taplo fmt
+
+.PHONY: fmt-yaml
+fmt-yaml:
+	ryl format .
+
+.PHONY: fmt
+fmt:
 	uv run isort .
 	uv run ruff format
+
+.PHONY: fmt-all
+fmt-all: fmt fmt-markdown fmt-toml fmt-yaml
 
 .PHONY: lint
 lint:

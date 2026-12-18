@@ -30,6 +30,8 @@ class RuleListFormat(StrEnum):
 
     CLASH_YAML = "clash-yaml"
     QX_LIST = "qx-list"
+    SURGE_LIST = "surge-list"
+    SURGE_DOMAINSET = "surge-domainset"
     DOMAIN_TEXT = "domain-text"
 
 

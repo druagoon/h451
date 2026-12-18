@@ -13,6 +13,7 @@ dependencies = [
   "protobuf>=6.30.0",
   "pydantic>=2.11.0",
   "pyyaml>=6.0.2",
+  "typer>=0.29.4",
 ]
 
 [project.scripts]
@@ -64,13 +65,11 @@ select = [
   "RUF",
   "SIM",
   "TC",
+  "TID252",
   "UP",
   "W",
 ]
-ignore = [
-  "E501",
-  "TC006",
-]
+ignore = ["E501", "TC006"]
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
