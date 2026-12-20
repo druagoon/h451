@@ -23,10 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install uv and Python 3.14
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.14"
 
@@ -36,12 +36,19 @@ jobs:
       - name: Build rule artifacts
         run: uv run h451 build --output dist
 
-      - name: Smoke test geosite.dat with Mihomo
+      - name: Smoke test artifacts with Mihomo
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          URL=$(curl -fsSL https://api.github.com/repos/MetaCubeX/mihomo/releases/latest \
-            | python3 -c 'import json,sys; assets=json.load(sys.stdin)["assets"]; cands=[a["browser_download_url"] for a in assets if "mihomo-linux-amd64-" in a["name"] and a["name"].endswith(".gz")]; print(next((u for u in cands if "compatible" in u), cands[0]))')
-          curl -fsSL -o /tmp/mihomo.gz "$URL"
+          curl -fsSL --retry 3 --retry-delay 2 \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -o /tmp/mihomo-release.json \
+            https://api.github.com/repos/MetaCubeX/mihomo/releases/latest
+          URL=$(python3 -c 'import json; assets=json.load(open("/tmp/mihomo-release.json"))["assets"]; cands=[a["browser_download_url"] for a in assets if "mihomo-linux-amd64-" in a["name"] and a["name"].endswith(".gz")]; print(next((u for u in cands if "compatible" in u), cands[0]))')
+          curl -fsSL --retry 3 --retry-delay 2 -o /tmp/mihomo.gz "$URL"
           gunzip -f /tmp/mihomo.gz
           chmod +x /tmp/mihomo
 
@@ -50,24 +57,44 @@ jobs:
           from pathlib import Path
 
           meta = json.loads(Path("dist/metadata.json").read_text(encoding="utf-8"))
-          rules = []
-          for item in meta["geosite_tags"]:
-              tag = item["tag"]
-              rules.append(f"  - GEOSITE,{tag},DIRECT")
-              for attr in item["attrs"]:
-                  rules.append(f"  - GEOSITE,{tag}@{attr},DIRECT")
-          rules.append("  - MATCH,DIRECT")
-
-          config = "\n".join([
+          lines = [
               "mixed-port: 7890",
               "mode: rule",
               "geodata-mode: true",
               "geo-auto-update: false",
-              "rules:",
-              *rules,
-              "",
-          ])
-          Path("/tmp/mihomo-smoke.yaml").write_text(config, encoding="utf-8")
+          ]
+
+          clash_extras = meta.get("clash_extras", [])
+          if clash_extras:
+              lines.append("rule-providers:")
+              for item in clash_extras:
+                  name = item["name"]
+                  lines.extend([
+                      f"  extra-{name}:",
+                      "    type: file",
+                      "    behavior: classical",
+                      f"    path: ./clash/{name}.yaml",
+                  ])
+
+          lines.append("rules:")
+          for item in meta.get("geosite_tags", []):
+              tag = item["tag"]
+              lines.append(f"  - GEOSITE,{tag},DIRECT")
+              for attr in item["attrs"]:
+                  lines.append(f"  - GEOSITE,{tag}@{attr},DIRECT")
+
+          for item in clash_extras:
+              name = item["name"]
+              lines.append(f"  - RULE-SET,extra-{name},DIRECT")
+
+          for item in meta.get("geoip_tags", []):
+              tag = item["tag"]
+              lines.append(f"  - GEOIP,{tag},DIRECT,no-resolve")
+
+          lines.append("  - MATCH,DIRECT")
+          lines.append("")
+
+          Path("/tmp/mihomo-smoke.yaml").write_text("\n".join(lines), encoding="utf-8")
           PY
 
           /tmp/mihomo -v
@@ -108,7 +135,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan release
           git add -A
-          git commit -q -m "chore(release): update geosite and quantumultx rules (${{ steps.check_diff.outputs.new_hash }})"
+          git commit -q -m "chore(release): update geosite, geoip, quantumultx, and clash rules (${{ steps.check_diff.outputs.new_hash }})"
           git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git push --force origin release
 
@@ -122,6 +149,8 @@ jobs:
             gh release upload latest \
               dist/geosite.dat \
               dist/geosite.dat.sha256sum \
+              dist/geoip.dat \
+              dist/geoip.dat.sha256sum \
               dist/report.md \
               --clobber
             gh release edit latest --notes-file dist/report.md
@@ -129,8 +158,10 @@ jobs:
             gh release create latest \
               dist/geosite.dat \
               dist/geosite.dat.sha256sum \
+              dist/geoip.dat \
+              dist/geoip.dat.sha256sum \
               dist/report.md \
-              --title "Latest Geosite Rules" \
+              --title "Latest Geosite & GeoIP Rules" \
               --notes-file dist/report.md \
               --target "${{ github.sha }}"
           fi

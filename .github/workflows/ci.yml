@@ -3,7 +3,7 @@ name: CI
 on:
   # push:
   #   branches:
-  #     - master
+  #     - main
   #     - dev
   # pull_request:
   workflow_dispatch:
@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install uv and Python 3.14
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: "3.14"
 

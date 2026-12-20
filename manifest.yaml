@@ -9,6 +9,14 @@ sources:
     type: geosite-dat
     url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
     sha256_url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat.sha256sum
+  metacubex_geoip:
+    type: geoip-dat
+    url: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat
+    sha256_url: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat.sha256sum
+  loyalsoldier_geoip:
+    type: geoip-dat
+    url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
+    sha256_url: https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat.sha256sum
   217heidai:
     type: geosite-dat
     url: https://raw.githubusercontent.com/217heidai/adblockfilters/dist/adblockv2raylite.dat
@@ -18,24 +26,37 @@ sources:
     url: https://raw.githubusercontent.com/forecho/broker-rules/main/rule/Clash/Broker.yaml
 
 defaults:
-  source: metacubex
-  targets:
+  geosite_source: metacubex
+  geoip_source: metacubex_geoip
+  domain_targets:
     - geosite
+    - quantumultx
+  ip_targets:
+    - geoip
     - quantumultx
 
 targets:
   geosite:
     enabled: true
     output: geosite.dat
+  geoip:
+    enabled: true
+    output: geoip.dat
   quantumultx:
     enabled: true
     output_dir: quantumultx
+    ip_subdir: ip
+  clash:
+    enabled: true
+    output_dir: clash
 
-rulesets:
+domains:
   # Advertising & Privacy
   category-telemetry:
     upstream:
       - category-telemetry
+    local:
+      - rules/custom/privacy.txt
     policy: Privacy
 
   category-ads-all:
@@ -243,23 +264,101 @@ rulesets:
       - google
     policy: Google
 
-  # China
+  # China (full list for Mihomo geosite.dat, lightweight list for Quantumult X)
   cn:
     upstream:
       - cn
     local:
       - rules/custom/china.txt
     policy: China
+    targets:
+      - geosite
 
-    # Optional combined policy groups (enable as needed without affecting standalone rulesets):
-    # streaming:
-    #   include:
-    #     - twitch
-    #     - youtube
-    #   policy: Streaming
-    # ai:
-    #   include:
-    #     - anthropic
-    #     - openai
-    #     - category-ai-!cn
-    #   policy: AI
+  cn-lite:
+    upstream:
+      - geolocation-cn
+      - tld-cn
+    local:
+      - rules/custom/china.txt
+    policy: China
+    targets:
+      - quantumultx
+
+ips:
+  # Service & private IPs (emitted to both geoip.dat and quantumultx/ip/*.list)
+  private:
+    upstream:
+      - private
+    policy: DIRECT
+
+  telegram:
+    upstream:
+      - telegram
+    policy: Telegram
+
+  twitter:
+    upstream:
+      - twitter
+    policy: Twitter
+
+  google:
+    upstream:
+      - google
+    policy: Google
+
+  broker:
+    external:
+      - forecho_broker
+    policy: Broker
+
+  # Country IPs (geoip.dat only; Quantumult X uses standard Country.mmdb)
+  cn:
+    upstream:
+      - cn
+    policy: China
+    targets:
+      - geoip
+
+  hk:
+    upstream:
+      - hk
+    policy: HK
+    targets:
+      - geoip
+
+  tw:
+    upstream:
+      - tw
+    policy: TW
+    targets:
+      - geoip
+
+  sg:
+    upstream:
+      - sg
+    policy: SG
+    targets:
+      - geoip
+
+  jp:
+    upstream:
+      - jp
+    policy: JP
+    targets:
+      - geoip
+
+  ru:
+    upstream:
+      - ru
+    policy: HK
+    targets:
+      - geoip
+
+extras:
+  clash:
+    game:
+      local:
+        - rules/custom/game.txt
+    download:
+      local:
+        - rules/custom/download.txt

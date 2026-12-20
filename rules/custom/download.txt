@@ -94,3 +94,9 @@ full:cdn-images.orbstack.dev # OrbStack download images
 # Discord
 discordapp.com
 discordapp.net
+
+# Common non-CN download/CDN wildcard rules
+clash:AND,((DOMAIN-WILDCARD,cdn.*),(NOT,((GEOSITE,cn))))
+clash:AND,((DOMAIN-WILDCARD,releases.*),(NOT,((GEOSITE,cn))))
+clash:AND,((DOMAIN-WILDCARD,dl.*),(NOT,((GEOSITE,cn))))
+clash:AND,((DOMAIN-WILDCARD,download?.*),(NOT,((GEOSITE,cn))))

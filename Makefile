@@ -12,6 +12,14 @@ build:
 validate:
 	uv run h451 validate
 
+.PHONY: inspect-geoip
+inspect-geoip:
+	uv run h451 inspect ./dist/geoip.dat
+
+.PHONY: inspect-geosite
+inspect-geosite:
+	uv run h451 inspect ./dist/geosite.dat
+
 .PHONY: fix
 fix:
 	uv run ruff check --fix

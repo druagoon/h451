@@ -21,8 +21,8 @@ from google.protobuf.message_factory import (
 
 from h451.ir import (
     DomainRule,
+    DomainRuleSet,
     DomainType,
-    RuleSet,
     normalize_rule,
     wildcard_to_regex,
 )
@@ -234,7 +234,7 @@ def decode_geosite_dat(data: bytes) -> dict[str, tuple[DomainRule, ...]]:
     return result
 
 
-def encode_geosite_dat(rulesets: Sequence[RuleSet]) -> bytes:
+def encode_geosite_dat(rulesets: Sequence[DomainRuleSet]) -> bytes:
     """Encode resolved rule sets into deterministic `geosite.dat` bytes.
 
     Wildcard rules are compiled into anchored RE2 regular expressions before

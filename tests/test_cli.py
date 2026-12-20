@@ -6,11 +6,15 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from h451.cli import app
+from h451.geoip_codec import encode_geoip_dat
 from h451.geosite_codec import encode_geosite_dat
 from h451.ir import (
     DomainRule,
+    DomainRuleSet,
     DomainType,
-    RuleSet,
+    IPRule,
+    IPRuleSet,
+    IPType,
 )
 
 runner = CliRunner()
@@ -39,22 +43,33 @@ def test_cli_validate_missing_manifest_exits_nonzero(tmp_path: Path) -> None:
 
 
 def test_cli_build_offline_and_inspect(tmp_path: Path) -> None:
-    upstream_url = "https://example.invalid/geosite.dat"
-    payload = encode_geosite_dat(
+    gs_url = "https://example.invalid/geosite.dat"
+    gi_url = "https://example.invalid/geoip.dat"
+    gs_payload = encode_geosite_dat(
         [
-            RuleSet(
+            DomainRuleSet(
                 name="demo",
                 policy="Demo",
                 rules=(DomainRule(DomainType.SUFFIX, "example.com"),),
             ),
         ]
     )
+    gi_payload, _ = encode_geoip_dat(
+        [
+            IPRuleSet(
+                name="demoip",
+                policy="DemoIP",
+                rules=(IPRule(IPType.CIDR4, "192.0.2.0/24"),),
+            ),
+        ]
+    )
 
     cache_dir = tmp_path / "cache"
     cache_dir.mkdir()
-    key = hashlib.sha256(upstream_url.encode("utf-8")).hexdigest()[:16]
-    (cache_dir / f"{key}.bin").write_bytes(payload)
-    (cache_dir / f"{key}.sha256").write_text(f"{hashlib.sha256(payload).hexdigest()}\n", encoding="utf-8")
+    for url, payload in ((gs_url, gs_payload), (gi_url, gi_payload)):
+        key = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
+        (cache_dir / f"{key}.bin").write_bytes(payload)
+        (cache_dir / f"{key}.sha256").write_text(f"{hashlib.sha256(payload).hexdigest()}\n", encoding="utf-8")
 
     manifest_path = tmp_path / "manifest.yaml"
     manifest_path.write_text(
@@ -63,14 +78,21 @@ version: 1
 sources:
   metacubex:
     type: geosite-dat
-    url: {upstream_url}
+    url: {gs_url}
+  metacubex_geoip:
+    type: geoip-dat
+    url: {gi_url}
 defaults:
-  source: metacubex
-  targets: [geosite, quantumultx]
-rulesets:
+  geosite_source: metacubex
+  geoip_source: metacubex_geoip
+domains:
   demo:
     upstream: [demo]
     policy: Demo
+ips:
+  demoip:
+    upstream: [demoip]
+    policy: DemoIP
 """,
         encoding="utf-8",
     )
@@ -90,11 +112,17 @@ rulesets:
         ],
     )
     assert build_result.exit_code == 0
-    assert "Built 1 rulesets" in build_result.stdout
+    assert "Built 1 domain, 1 IP, and 0 clash extra rulesets" in build_result.stdout
 
-    dat_file = output_dir / "geosite.dat"
-    assert dat_file.is_file()
+    gs_file = output_dir / "geosite.dat"
+    gi_file = output_dir / "geoip.dat"
+    assert gs_file.is_file()
+    assert gi_file.is_file()
 
-    inspect_result = runner.invoke(app, ["inspect", str(dat_file)])
-    assert inspect_result.exit_code == 0
-    assert "demo" in inspect_result.stdout
+    inspect_gs = runner.invoke(app, ["inspect", str(gs_file)])
+    assert inspect_gs.exit_code == 0
+    assert "demo" in inspect_gs.stdout
+
+    inspect_gi = runner.invoke(app, ["inspect", str(gi_file)])
+    assert inspect_gi.exit_code == 0
+    assert "demoip" in inspect_gi.stdout

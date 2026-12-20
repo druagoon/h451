@@ -5,11 +5,14 @@ import pytest
 from h451.ir import (
     DomainRule,
     DomainType,
+    IPRule,
+    IPType,
 )
 from h451.manifest import RuleListFormat
 from h451.sources import ParsedDSL
 from h451.sources.dsl import (
     parse_dsl,
+    parse_ip_spec,
     parse_rule_spec,
 )
 from h451.sources.rule_list import parse_rule_list
@@ -24,12 +27,19 @@ def test_parse_dsl_all_constructs() -> None:
     wildcard:laohu?.com
     regexp:^cdn[0-9]+\\.example\\.com$
     itunes.apple.com @cn @media
+    ip-cidr:192.168.0.0/16 # private v4
+    ip-cidr:fc00::/7
+    ip-asn:62041
+    clash:PROCESS-NAME,CurseForge.exe
+    clash:AND,((DOMAIN-WILDCARD,cdn.*),(NOT,((GEOSITE,cn))))
     !ads.example.com
     !full:blocked.example.com
+    !ip-cidr:10.0.0.0/8
+    !ip-asn:12345
     """
     parsed = parse_dsl(content)
     assert isinstance(parsed, ParsedDSL)
-    assert parsed.rules == (
+    assert parsed.domains == (
         DomainRule(DomainType.SUFFIX, "example.com"),
         DomainRule(DomainType.FULL, "dl.google.com"),
         DomainRule(DomainType.KEYWORD, "amazon"),
@@ -37,20 +47,41 @@ def test_parse_dsl_all_constructs() -> None:
         DomainRule(DomainType.REGEX, r"^cdn[0-9]+\.example\.com$"),
         DomainRule(DomainType.SUFFIX, "itunes.apple.com", frozenset({"cn", "media"})),
     )
-    assert parsed.excludes == (
+    assert parsed.domain_excludes == (
         DomainRule(DomainType.SUFFIX, "ads.example.com"),
         DomainRule(DomainType.FULL, "blocked.example.com"),
     )
+    assert parsed.ips == (
+        IPRule(IPType.CIDR4, "192.168.0.0/16"),
+        IPRule(IPType.CIDR6, "fc00::/7"),
+        IPRule(IPType.ASN, "62041"),
+    )
+    assert parsed.ip_excludes == (
+        IPRule(IPType.CIDR4, "10.0.0.0/8"),
+        IPRule(IPType.ASN, "12345"),
+    )
+    assert parsed.clash_extras == (
+        "PROCESS-NAME,CurseForge.exe",
+        "AND,((DOMAIN-WILDCARD,cdn.*),(NOT,((GEOSITE,cn))))",
+    )
 
 
-def test_parse_rule_spec_errors() -> None:
+def test_parse_rule_spec_and_clash_extra_errors() -> None:
     with pytest.raises(ValueError, match="Unsupported rule prefix"):
         parse_rule_spec("unknown:example.com")
     with pytest.raises(ValueError, match="RE2 does not support"):
         parse_rule_spec("regexp:^(?!foo).*\\.com$")
+    with pytest.raises(ValueError, match="Unsupported IP rule spec"):
+        parse_ip_spec("192.168.0.0/16")
+    with pytest.raises(ValueError, match="expected 'RULE-TYPE,VALUE'"):
+        parse_dsl("clash:PROCESS-NAME")
+    with pytest.raises(ValueError, match="must not include a trailing policy"):
+        parse_dsl("clash:PROCESS-NAME,CurseForge.exe,Game")
+    with pytest.raises(ValueError, match="not supported for 'clash:'"):
+        parse_dsl("!clash:PROCESS-NAME,CurseForge.exe")
 
 
-def test_parse_clash_yaml_skips_non_domain_rules() -> None:
+def test_parse_clash_yaml_extracts_domains_and_ips() -> None:
     yaml_text = """
     payload:
       - DOMAIN-SUFFIX,ibkr.com,Broker
@@ -58,28 +89,37 @@ def test_parse_clash_yaml_skips_non_domain_rules() -> None:
       - DOMAIN-KEYWORD,broker
       - DOMAIN-WILDCARD,futu?.com
       - IP-CIDR,1.2.3.0/24,no-resolve
+      - IP-CIDR6,2001:db8::/32,Broker,no-resolve
+      - IP-ASN,62041,no-resolve
       - PROCESS-NAME,CurseForge.exe
     """
     parsed = parse_rule_list(yaml_text, RuleListFormat.CLASH_YAML)
-    assert parsed.rules == (
+    assert parsed.domains == (
         DomainRule(DomainType.SUFFIX, "ibkr.com"),
         DomainRule(DomainType.FULL, "login.broker.com"),
         DomainRule(DomainType.KEYWORD, "broker"),
         DomainRule(DomainType.WILDCARD, "futu?.com"),
     )
-    assert parsed.skipped_by_type == {"IP-CIDR": 1, "PROCESS-NAME": 1}
+    assert parsed.ips == (
+        IPRule(IPType.CIDR4, "1.2.3.0/24"),
+        IPRule(IPType.CIDR6, "2001:db8::/32"),
+        IPRule(IPType.ASN, "62041"),
+    )
+    assert parsed.skipped_by_type == {"PROCESS-NAME": 1}
 
 
-def test_parse_qx_list_skips_non_domain() -> None:
+def test_parse_qx_list_extracts_ip6_and_skips_geoip() -> None:
     qx_text = """
     ; comment
     HOST-SUFFIX,wise.com,Bank
     HOST,api.wise.com,Bank
     HOST-WILDCARD,*.s3.*.amazonaws.com,Download
+    IP6-CIDR,2001:db8::/32,Bank
     GEOIP,CN,China
     """
     parsed = parse_rule_list(qx_text, RuleListFormat.QX_LIST)
-    assert len(parsed.rules) == 3
+    assert len(parsed.domains) == 3
+    assert parsed.ips == (IPRule(IPType.CIDR6, "2001:db8::/32"),)
     assert parsed.skipped_by_type == {"GEOIP": 1}
 
 
@@ -99,14 +139,14 @@ def test_parse_surge_list_comments_options_and_skips() -> None:
     RULE-SET,https://example.invalid/sub.list
     """
     parsed = parse_rule_list(surge_text, RuleListFormat.SURGE_LIST)
-    assert parsed.rules == (
+    assert parsed.domains == (
         DomainRule(DomainType.FULL, "api.example.com"),
         DomainRule(DomainType.SUFFIX, "example.org"),
         DomainRule(DomainType.KEYWORD, "broker"),
         DomainRule(DomainType.WILDCARD, "futu?.com"),
     )
+    assert parsed.ips == (IPRule(IPType.CIDR4, "10.0.0.0/8"),)
     assert parsed.skipped_by_type == {
-        "IP-CIDR": 1,
         "PROCESS-NAME": 1,
         "URL-REGEX": 1,
         "AND": 1,
@@ -124,12 +164,29 @@ def test_parse_surge_domainset_full_and_suffix_semantics() -> None:
     .another.org ; inline semicolon comment
     """
     parsed = parse_rule_list(domainset_text, RuleListFormat.SURGE_DOMAINSET)
-    assert parsed.rules == (
+    assert parsed.domains == (
         DomainRule(DomainType.FULL, "exact.example.com"),
         DomainRule(DomainType.SUFFIX, "suffix.example.com"),
         DomainRule(DomainType.SUFFIX, "another.org"),
     )
+    assert parsed.ips == ()
     assert parsed.skipped_by_type == {}
+
+
+def test_parse_ip_text() -> None:
+    text = """
+    # comment
+    192.168.0.0/16
+    ip-cidr:2001:db8::/32
+    ip-asn:62041
+    """
+    parsed = parse_rule_list(text, RuleListFormat.IP_TEXT)
+    assert parsed.domains == ()
+    assert parsed.ips == (
+        IPRule(IPType.CIDR4, "192.168.0.0/16"),
+        IPRule(IPType.CIDR6, "2001:db8::/32"),
+        IPRule(IPType.ASN, "62041"),
+    )
 
 
 def test_parse_domain_regex_preserves_commas() -> None:
@@ -140,7 +197,7 @@ def test_parse_domain_regex_preserves_commas() -> None:
     DOMAIN-REGEX,^escaped\,comma\.io$,no-resolve
     """
     parsed_surge = parse_rule_list(surge_text, RuleListFormat.SURGE_LIST)
-    assert parsed_surge.rules == (
+    assert parsed_surge.domains == (
         DomainRule(DomainType.REGEX, r"^cdn[0-9]{1,3}\.example\.com$"),
         DomainRule(DomainType.REGEX, r"^edge[a-z]{2,}\.example\.org$"),
         DomainRule(DomainType.REGEX, r"^host[a,b]+\.net$"),
@@ -153,7 +210,7 @@ def test_parse_domain_regex_preserves_commas() -> None:
       - 'DOMAIN-REGEX,^shard[x,y]{1,2}\\.example\\.com$,Proxy'
     """
     parsed_clash = parse_rule_list(clash_yaml, RuleListFormat.CLASH_YAML)
-    assert parsed_clash.rules == (
+    assert parsed_clash.domains == (
         DomainRule(DomainType.REGEX, r"^node[0-9]{1,4}\.example\.com$"),
         DomainRule(DomainType.REGEX, r"^shard[x,y]{1,2}\.example\.com$"),
     )

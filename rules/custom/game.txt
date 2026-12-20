@@ -18,3 +18,8 @@ rpglogs.com
 warcraftlogs.com
 wowhead.com
 zamimg.com
+
+# WoW Addon Managers (Windows)
+clash:PROCESS-NAME,CurseForge.exe
+clash:PROCESS-NAME,Curse.Agent.Host.exe
+clash:PROCESS-NAME,Archon App.exe

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from collections import defaultdict
 from dataclasses import (
@@ -30,6 +31,14 @@ class DomainType(StrEnum):
     REGEX = "regexp"
 
 
+class IPType(StrEnum):
+    """Supported IP and ASN rule matching types."""
+
+    CIDR4 = "ip-cidr4"
+    CIDR6 = "ip-cidr6"
+    ASN = "ip-asn"
+
+
 _KIND_ORDER: dict[DomainType, int] = {
     DomainType.FULL: 0,
     DomainType.SUFFIX: 1,
@@ -37,6 +46,14 @@ _KIND_ORDER: dict[DomainType, int] = {
     DomainType.WILDCARD: 3,
     DomainType.REGEX: 4,
 }
+
+_IP_KIND_ORDER: dict[IPType, int] = {
+    IPType.CIDR4: 0,
+    IPType.CIDR6: 1,
+    IPType.ASN: 2,
+}
+
+_MAX_ASN = 4_294_967_295
 
 
 @dataclass(slots=True, frozen=True)
@@ -49,8 +66,16 @@ class DomainRule:
 
 
 @dataclass(slots=True, frozen=True)
-class RuleSet:
-    """Resolved rule set ready for emission to one or more client targets."""
+class IPRule:
+    """Normalized IP CIDR or ASN rule entry."""
+
+    kind: IPType
+    value: str
+
+
+@dataclass(slots=True, frozen=True)
+class DomainRuleSet:
+    """Resolved domain rule set ready for emission to one or more client targets."""
 
     name: str
     rules: tuple[DomainRule, ...]
@@ -58,6 +83,24 @@ class RuleSet:
     attrs: tuple[str, ...] = ()
     attr_policies: Mapping[str, str] = field(default_factory=dict)
     targets: frozenset[str] = field(default_factory=frozenset)
+
+
+@dataclass(slots=True, frozen=True)
+class IPRuleSet:
+    """Resolved IP/ASN rule set ready for emission to one or more client targets."""
+
+    name: str
+    rules: tuple[IPRule, ...]
+    policy: str
+    targets: frozenset[str] = field(default_factory=frozenset)
+
+
+@dataclass(slots=True, frozen=True)
+class ClashExtraRuleSet:
+    """Resolved Mihomo classical extra rule set (without trailing policy)."""
+
+    name: str
+    rules: tuple[str, ...]
 
 
 def validate_re2(pattern: str) -> None:
@@ -270,3 +313,156 @@ def deduplicate_and_prune(rules: Iterable[DomainRule]) -> tuple[DomainRule, ...]
 
     pruned.sort(key=lambda item: (_KIND_ORDER[item.kind], item.value, tuple(sorted(item.attrs))))
     return tuple(pruned)
+
+
+def normalize_ip_cidr(raw: str) -> IPRule:
+    """Normalize an IPv4 or IPv6 CIDR string into a canonical `IPRule`.
+
+    Args:
+        raw: CIDR string (e.g. `192.168.0.0/16` or `fc00::/7`).
+
+    Returns:
+        Normalized `IPRule` with `IPType.CIDR4` or `IPType.CIDR6`.
+
+    Raises:
+        ValueError: If the string is empty, malformed, or has non-zero host bits.
+    """
+    cleaned = raw.strip()
+    if not cleaned:
+        raise ValueError("Empty IP CIDR value")
+
+    try:
+        network = ipaddress.ip_network(cleaned, strict=True)
+    except ValueError as err:
+        raise ValueError(f"Invalid strict IP CIDR '{cleaned}': {err}") from err
+
+    kind = IPType.CIDR4 if network.version == 4 else IPType.CIDR6
+    return IPRule(kind=kind, value=str(network))
+
+
+def normalize_ip_asn(raw: str) -> IPRule:
+    """Normalize a 32-bit Autonomous System Number into a canonical `IPRule`.
+
+    Args:
+        raw: Decimal ASN string (e.g. `62041`).
+
+    Returns:
+        Normalized `IPRule` with `IPType.ASN`.
+
+    Raises:
+        ValueError: If the ASN is not a valid 32-bit positive integer.
+    """
+    cleaned = raw.strip()
+    if not cleaned or not cleaned.isascii() or not cleaned.isdigit():
+        raise ValueError(f"Invalid IP-ASN value '{cleaned}': expected positive integer")
+
+    asn = int(cleaned)
+    if not (1 <= asn <= _MAX_ASN):
+        raise ValueError(f"IP-ASN value {asn} out of range (1..{_MAX_ASN})")
+
+    return IPRule(kind=IPType.ASN, value=str(asn))
+
+
+def _subtract_network_v4(
+    candidates: list[ipaddress.IPv4Network],
+    excluded: ipaddress.IPv4Network,
+) -> list[ipaddress.IPv4Network]:
+    remaining: list[ipaddress.IPv4Network] = []
+    for net in candidates:
+        if net.subnet_of(excluded):
+            continue
+        if excluded.subnet_of(net):
+            remaining.extend(net.address_exclude(excluded))
+        else:
+            remaining.append(net)
+    return remaining
+
+
+def _subtract_network_v6(
+    candidates: list[ipaddress.IPv6Network],
+    excluded: ipaddress.IPv6Network,
+) -> list[ipaddress.IPv6Network]:
+    remaining: list[ipaddress.IPv6Network] = []
+    for net in candidates:
+        if net.subnet_of(excluded):
+            continue
+        if excluded.subnet_of(net):
+            remaining.extend(net.address_exclude(excluded))
+        else:
+            remaining.append(net)
+    return remaining
+
+
+def apply_ip_exclusions(rules: Iterable[IPRule], excludes: Iterable[IPRule]) -> tuple[IPRule, ...]:
+    """Filter out excluded ASN and CIDR ranges (with exact subnet subtraction).
+
+    Args:
+        rules: Candidate IP/ASN rules.
+        excludes: Exclusion IP/ASN rules.
+
+    Returns:
+        Filtered tuple of `IPRule` entries.
+    """
+    exclude_list = list(excludes)
+    if not exclude_list:
+        return tuple(rules)
+
+    excluded_asns = {rule.value for rule in exclude_list if rule.kind is IPType.ASN}
+    excluded_v4 = [ipaddress.IPv4Network(rule.value, strict=True) for rule in exclude_list if rule.kind is IPType.CIDR4]
+    excluded_v6 = [ipaddress.IPv6Network(rule.value, strict=True) for rule in exclude_list if rule.kind is IPType.CIDR6]
+
+    kept: list[IPRule] = []
+    for rule in rules:
+        if rule.kind is IPType.ASN:
+            if rule.value not in excluded_asns:
+                kept.append(rule)
+        elif rule.kind is IPType.CIDR4:
+            nets_v4 = [ipaddress.IPv4Network(rule.value, strict=True)]
+            for excl_v4 in excluded_v4:
+                nets_v4 = _subtract_network_v4(nets_v4, excl_v4)
+                if not nets_v4:
+                    break
+            kept.extend(IPRule(kind=IPType.CIDR4, value=str(net)) for net in nets_v4)
+        else:
+            nets_v6 = [ipaddress.IPv6Network(rule.value, strict=True)]
+            for excl_v6 in excluded_v6:
+                nets_v6 = _subtract_network_v6(nets_v6, excl_v6)
+                if not nets_v6:
+                    break
+            kept.extend(IPRule(kind=IPType.CIDR6, value=str(net)) for net in nets_v6)
+    return tuple(kept)
+
+
+def deduplicate_and_collapse_ips(rules: Iterable[IPRule]) -> tuple[IPRule, ...]:
+    """Deduplicate and collapse overlapping/adjacent IP CIDRs and deduplicate ASNs.
+
+    Args:
+        rules: Normalized IP/ASN rules.
+
+    Returns:
+        Deterministic sorted tuple ordered `CIDR4`, `CIDR6`, then `ASN`.
+    """
+    v4_nets: list[ipaddress.IPv4Network] = []
+    v6_nets: list[ipaddress.IPv6Network] = []
+    asns: set[int] = set()
+
+    for rule in rules:
+        if rule.kind is IPType.CIDR4:
+            v4_nets.append(ipaddress.IPv4Network(rule.value, strict=True))
+        elif rule.kind is IPType.CIDR6:
+            v6_nets.append(ipaddress.IPv6Network(rule.value, strict=True))
+        else:
+            asns.add(int(rule.value))
+
+    result: list[IPRule] = []
+    result.extend(IPRule(kind=IPType.CIDR4, value=str(net)) for net in ipaddress.collapse_addresses(v4_nets))
+    result.extend(IPRule(kind=IPType.CIDR6, value=str(net)) for net in ipaddress.collapse_addresses(v6_nets))
+    result.extend(IPRule(kind=IPType.ASN, value=str(asn)) for asn in sorted(asns))
+    result.sort(
+        key=lambda item: (
+            _IP_KIND_ORDER[item.kind],
+            int(item.value) if item.kind is IPType.ASN else 0,
+            item.value if item.kind is not IPType.ASN else "",
+        )
+    )
+    return tuple(result)
