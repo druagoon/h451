@@ -1,5 +1,6 @@
 """Command-line interface for `h451`."""
 
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -7,15 +8,23 @@ import typer
 
 from h451.pipeline import (
     build_project,
-    format_geosite_inspection,
+    format_dat_inspection,
     validate_project,
 )
 
 app = typer.Typer(
     name="h451",
-    help="Geosite-based rule compiler for Mihomo and Quantumult X",
+    help="Geosite/GeoIP rule compiler for Mihomo and Quantumult X",
     no_args_is_help=True,
 )
+
+
+class InspectType(StrEnum):
+    """Supported `.dat` inspection modes."""
+
+    AUTO = "auto"
+    GEOSITE = "geosite"
+    GEOIP = "geoip"
 
 
 @app.command()
@@ -32,7 +41,11 @@ def validate(
         typer.echo(f"Error: {err}", err=True)
         raise typer.Exit(code=1) from err
 
-    typer.echo(f"Validated {len(config.rulesets)} rulesets in {manifest} (default source: {config.defaults.source})")
+    typer.echo(
+        f"Validated {len(config.domains)} domain, {len(config.ips)} IP, and "
+        f"{len(config.extras.clash)} clash extra rulesets in {manifest} "
+        f"(geosite: {config.defaults.geosite_source}, geoip: {config.defaults.geoip_source or 'none'})"
+    )
 
 
 @app.command()
@@ -54,7 +67,7 @@ def build(
         typer.Option("--offline", help="Use cached upstream files without making network requests"),
     ] = False,
 ) -> None:
-    """Build geosite.dat and target rule lists."""
+    """Build geosite.dat, geoip.dat, Quantumult X lists, and Clash extra files."""
     try:
         summary = build_project(
             manifest,
@@ -66,19 +79,27 @@ def build(
         typer.echo(f"Error: {err}", err=True)
         raise typer.Exit(code=1) from err
 
-    typer.echo(f"Built {len(summary.rulesets)} rulesets into {output} (hash: {summary.content_hash[:12]})")
+    typer.echo(
+        f"Built {len(summary.domains)} domain, {len(summary.ips)} IP, and "
+        f"{len(summary.clash_extras)} clash extra rulesets into {output} "
+        f"(hash: {summary.content_hash[:12]})"
+    )
 
 
 @app.command()
 def inspect(
     dat_file: Annotated[
         Path,
-        typer.Argument(help="Path to geosite.dat"),
+        typer.Argument(help="Path to geosite.dat or geoip.dat"),
     ],
+    dat_type: Annotated[
+        InspectType,
+        typer.Option("--type", help="Database format: auto, geosite, or geoip"),
+    ] = InspectType.AUTO,
 ) -> None:
-    """Inspect tags and counts inside a geosite.dat file."""
+    """Inspect tags and counts inside a geosite.dat or geoip.dat file."""
     try:
-        report = format_geosite_inspection(dat_file)
+        report = format_dat_inspection(dat_file, kind=dat_type.value)
     except (OSError, ValueError, TypeError, RuntimeError) as err:
         typer.echo(f"Error: {err}", err=True)
         raise typer.Exit(code=1) from err

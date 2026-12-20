@@ -8,13 +8,13 @@ from h451.geosite_codec import (
 )
 from h451.ir import (
     DomainRule,
+    DomainRuleSet,
     DomainType,
-    RuleSet,
 )
 
 
 def test_geosite_round_trip_and_deterministic_bytes() -> None:
-    rs_b = RuleSet(
+    rs_b = DomainRuleSet(
         name="bank",
         policy="Bank",
         rules=(
@@ -24,7 +24,7 @@ def test_geosite_round_trip_and_deterministic_bytes() -> None:
             DomainRule(DomainType.WILDCARD, "laohu?.com"),
         ),
     )
-    rs_a = RuleSet(
+    rs_a = DomainRuleSet(
         name="apple",
         policy="Apple",
         attrs=("cn",),

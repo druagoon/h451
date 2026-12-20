@@ -1,4 +1,4 @@
-"""Parsers for external rule lists (`clash-yaml`, `qx-list`, `surge-list`, `surge-domainset`, `domain-text`)."""
+"""Parsers for external rule lists (`clash-yaml`, `qx-list`, `surge-list`, `surge-domainset`, `domain-text`, `ip-text`)."""
 
 from __future__ import annotations
 
@@ -11,15 +11,21 @@ import yaml
 from h451.ir import (
     DomainRule,
     DomainType,
+    IPRule,
+    normalize_ip_asn,
+    normalize_ip_cidr,
     normalize_rule,
 )
 from h451.manifest import RuleListFormat
-from h451.sources.dsl import parse_dsl
+from h451.sources.dsl import (
+    parse_dsl,
+    parse_ip_spec,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-_RULE_TYPE_MAP: dict[str, DomainType] = {
+_DOMAIN_RULE_TYPE_MAP: dict[str, DomainType] = {
     "DOMAIN": DomainType.FULL,
     "HOST": DomainType.FULL,
     "DOMAIN-SUFFIX": DomainType.SUFFIX,
@@ -31,12 +37,15 @@ _RULE_TYPE_MAP: dict[str, DomainType] = {
     "DOMAIN-REGEX": DomainType.REGEX,
 }
 
+_IP_CIDR_RULE_TYPES: frozenset[str] = frozenset({"IP-CIDR", "IP-CIDR6", "IP6-CIDR"})
+
 
 @dataclass(slots=True, frozen=True)
 class ParsedRuleList:
-    """Parsed pure-domain rules and skipped non-domain counts."""
+    """Parsed domain rules, IP/ASN rules, and skipped unsupported rule counts."""
 
-    rules: tuple[DomainRule, ...]
+    domains: tuple[DomainRule, ...]
+    ips: tuple[IPRule, ...]
     skipped_by_type: dict[str, int]
 
 
@@ -88,7 +97,8 @@ def _strip_inline_comment(line: str, markers: tuple[str, ...]) -> str:
 
 def _parse_comma_rule_lines(lines: Iterable[str], *, allow_slash_comments: bool = False) -> ParsedRuleList:
     """Parse comma-separated Clash, Quantumult X, or Surge rule lines."""
-    rules: list[DomainRule] = []
+    domains: list[DomainRule] = []
+    ips: list[IPRule] = []
     skipped: Counter[str] = Counter()
     comment_prefixes = ("#", ";", "//") if allow_slash_comments else ("#", ";")
     inline_markers = ("#", "//") if allow_slash_comments else ("#",)
@@ -100,7 +110,7 @@ def _parse_comma_rule_lines(lines: Iterable[str], *, allow_slash_comments: bool 
 
         if stripped.upper().startswith("DOMAIN-REGEX,"):
             _, rest = stripped.split(",", 1)
-            rules.append(normalize_rule(DomainType.REGEX, _split_regex_field(rest)))
+            domains.append(normalize_rule(DomainType.REGEX, _split_regex_field(rest)))
             continue
 
         rule_part = _strip_inline_comment(stripped, inline_markers)
@@ -113,33 +123,59 @@ def _parse_comma_rule_lines(lines: Iterable[str], *, allow_slash_comments: bool 
             continue
 
         rule_type = parts[0].upper()
-        domain_kind = _RULE_TYPE_MAP.get(rule_type)
-        if domain_kind is None:
-            skipped[rule_type] += 1
+        domain_kind = _DOMAIN_RULE_TYPE_MAP.get(rule_type)
+        if domain_kind is not None:
+            domains.append(normalize_rule(domain_kind, parts[1]))
             continue
 
-        rules.append(normalize_rule(domain_kind, parts[1]))
+        if rule_type in _IP_CIDR_RULE_TYPES:
+            ips.append(normalize_ip_cidr(parts[1]))
+            continue
 
-    return ParsedRuleList(rules=tuple(rules), skipped_by_type=dict(skipped))
+        if rule_type == "IP-ASN":
+            ips.append(normalize_ip_asn(parts[1]))
+            continue
+
+        skipped[rule_type] += 1
+
+    return ParsedRuleList(domains=tuple(domains), ips=tuple(ips), skipped_by_type=dict(skipped))
 
 
 def _parse_surge_domainset_lines(lines: Iterable[str]) -> ParsedRuleList:
     """Parse Surge `DOMAIN-SET` lines (`example.com` -> full, `.example.com` -> suffix)."""
-    rules: list[DomainRule] = []
+    domains: list[DomainRule] = []
     for raw_line in lines:
         entry = _strip_inline_comment(raw_line.strip(), ("#", ";", "//"))
         if not entry:
             continue
         kind = DomainType.SUFFIX if entry.startswith(".") else DomainType.FULL
-        rules.append(normalize_rule(kind, entry))
-    return ParsedRuleList(rules=tuple(rules), skipped_by_type={})
+        domains.append(normalize_rule(kind, entry))
+    return ParsedRuleList(domains=tuple(domains), ips=(), skipped_by_type={})
+
+
+def _parse_ip_text_lines(lines: Iterable[str], *, source_name: str) -> ParsedRuleList:
+    """Parse plain-text IP lists (bare CIDR or `ip-cidr:`/`ip-asn:` prefixes)."""
+    ips: list[IPRule] = []
+    for line_no, raw_line in enumerate(lines, start=1):
+        entry = _strip_inline_comment(raw_line.strip(), ("#", ";"))
+        if not entry:
+            continue
+        try:
+            lower = entry.lower()
+            if lower.startswith(("ip-cidr:", "ip-asn:")):
+                ips.append(parse_ip_spec(entry))
+            else:
+                ips.append(normalize_ip_cidr(entry))
+        except ValueError as err:
+            raise ValueError(f"{source_name}:{line_no}: {err}") from err
+    return ParsedRuleList(domains=(), ips=tuple(ips), skipped_by_type={})
 
 
 def parse_rule_list(text: str, fmt: RuleListFormat, *, source_name: str = "<external>") -> ParsedRuleList:
-    """Parse an external rule list into pure-domain IR rules.
+    """Parse an external rule list into domain and IP/ASN IR rules.
 
-    Non-domain rule entries (such as `IP-CIDR`, `GEOIP`, `PROCESS-NAME`) are
-    skipped and counted in `skipped_by_type` so repositories stay domain-only.
+    Unsupported rule entries (such as `PROCESS-NAME` or `GEOIP`) are skipped
+    and counted in `skipped_by_type`.
 
     Args:
         text: Raw downloaded file contents.
@@ -147,10 +183,10 @@ def parse_rule_list(text: str, fmt: RuleListFormat, *, source_name: str = "<exte
         source_name: Label used in validation error messages.
 
     Returns:
-        `ParsedRuleList` containing domain rules and skipped type counts.
+        `ParsedRuleList` containing domain rules, IP rules, and skipped counts.
 
     Raises:
-        ValueError: If a `clash-yaml` payload has unexpected structure.
+        ValueError: If a source payload has unexpected structure or invalid entries.
     """
     if fmt is RuleListFormat.CLASH_YAML:
         loaded: object = yaml.safe_load(text)
@@ -170,7 +206,12 @@ def parse_rule_list(text: str, fmt: RuleListFormat, *, source_name: str = "<exte
     if fmt is RuleListFormat.SURGE_DOMAINSET:
         return _parse_surge_domainset_lines(text.splitlines())
 
+    if fmt is RuleListFormat.IP_TEXT:
+        return _parse_ip_text_lines(text.splitlines(), source_name=source_name)
+
     parsed_dsl = parse_dsl(text, source_name=source_name)
-    if parsed_dsl.excludes:
+    if parsed_dsl.domain_excludes or parsed_dsl.ip_excludes:
         raise ValueError(f"Exclusions ('!') are not supported in external domain-text source {source_name}")
-    return ParsedRuleList(rules=parsed_dsl.rules, skipped_by_type={})
+    if parsed_dsl.clash_extras:
+        raise ValueError(f"Clash extra rules are not supported in external domain-text source {source_name}")
+    return ParsedRuleList(domains=parsed_dsl.domains, ips=parsed_dsl.ips, skipped_by_type={})

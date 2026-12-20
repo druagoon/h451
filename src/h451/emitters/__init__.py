@@ -6,20 +6,12 @@ from dataclasses import (
     dataclass,
     field,
 )
-from typing import (
-    TYPE_CHECKING,
-    Protocol,
-)
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
     from pathlib import Path
 
-    from h451.ir import RuleSet
-    from h451.manifest import (
-        ManifestConfig,
-        TargetName,
-    )
+    from h451.manifest import TargetName
 
 
 @dataclass(slots=True, frozen=True)
@@ -30,11 +22,4 @@ class EmitResult:
     files: tuple[Path, ...]
     counts_by_ruleset: dict[str, int] = field(default_factory=dict)
     skipped_regex_by_ruleset: dict[str, tuple[str, ...]] = field(default_factory=dict)
-
-
-class Emitter(Protocol):
-    """Protocol implemented by every output target emitter."""
-
-    def emit(self, rulesets: Sequence[RuleSet], manifest: ManifestConfig, output_dir: Path) -> EmitResult:
-        """Write target artifacts under `output_dir` and return emission stats."""
-        ...
+    skipped_asn_by_ruleset: dict[str, tuple[str, ...]] = field(default_factory=dict)

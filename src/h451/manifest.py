@@ -22,7 +22,13 @@ class TargetName(StrEnum):
     """Supported build output targets."""
 
     GEOSITE = "geosite"
+    GEOIP = "geoip"
     QUANTUMULTX = "quantumultx"
+    CLASH = "clash"
+
+
+DomainTarget = Literal[TargetName.GEOSITE, TargetName.QUANTUMULTX]
+IPTarget = Literal[TargetName.GEOIP, TargetName.QUANTUMULTX]
 
 
 class RuleListFormat(StrEnum):
@@ -33,6 +39,7 @@ class RuleListFormat(StrEnum):
     SURGE_LIST = "surge-list"
     SURGE_DOMAINSET = "surge-domainset"
     DOMAIN_TEXT = "domain-text"
+    IP_TEXT = "ip-text"
 
 
 class GeositeSourceConfig(BaseModel):
@@ -41,6 +48,17 @@ class GeositeSourceConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type: Literal["geosite-dat"]
+    url: str = Field(min_length=1)
+    sha256_url: str | None = None
+    aliases: dict[str, str] = Field(default_factory=dict)
+
+
+class GeoipSourceConfig(BaseModel):
+    """Upstream `geoip.dat` binary database source."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["geoip-dat"]
     url: str = Field(min_length=1)
     sha256_url: str | None = None
     aliases: dict[str, str] = Field(default_factory=dict)
@@ -58,9 +76,17 @@ class RuleListSourceConfig(BaseModel):
 
 
 SourceConfig = Annotated[
-    GeositeSourceConfig | RuleListSourceConfig,
+    GeositeSourceConfig | GeoipSourceConfig | RuleListSourceConfig,
     Field(discriminator="type"),
 ]
+
+
+def _default_domain_targets() -> list[DomainTarget]:
+    return [TargetName.GEOSITE, TargetName.QUANTUMULTX]
+
+
+def _default_ip_targets() -> list[IPTarget]:
+    return [TargetName.GEOIP, TargetName.QUANTUMULTX]
 
 
 class DefaultsConfig(BaseModel):
@@ -68,8 +94,10 @@ class DefaultsConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    source: str = Field(min_length=1)
-    targets: list[TargetName] = Field(default_factory=lambda: [TargetName.GEOSITE, TargetName.QUANTUMULTX])
+    geosite_source: str = Field(min_length=1)
+    geoip_source: str | None = None
+    domain_targets: list[DomainTarget] = Field(default_factory=_default_domain_targets)
+    ip_targets: list[IPTarget] = Field(default_factory=_default_ip_targets)
 
 
 class GeositeTargetConfig(BaseModel):
@@ -81,6 +109,15 @@ class GeositeTargetConfig(BaseModel):
     output: Path = Path("geosite.dat")
 
 
+class GeoipTargetConfig(BaseModel):
+    """Configuration for the `geoip.dat` emitter."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    output: Path = Path("geoip.dat")
+
+
 class QuantumultXTargetConfig(BaseModel):
     """Configuration for the Quantumult X `.list` emitter."""
 
@@ -88,6 +125,16 @@ class QuantumultXTargetConfig(BaseModel):
 
     enabled: bool = True
     output_dir: Path = Path("quantumultx")
+    ip_subdir: Path = Path("ip")
+
+
+class ClashTargetConfig(BaseModel):
+    """Configuration for the Mihomo classical extra `.yaml` emitter."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    output_dir: Path = Path("clash")
 
 
 class TargetsConfig(BaseModel):
@@ -96,11 +143,13 @@ class TargetsConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     geosite: GeositeTargetConfig = Field(default_factory=GeositeTargetConfig)
+    geoip: GeoipTargetConfig = Field(default_factory=GeoipTargetConfig)
     quantumultx: QuantumultXTargetConfig = Field(default_factory=QuantumultXTargetConfig)
+    clash: ClashTargetConfig = Field(default_factory=ClashTargetConfig)
 
 
-class RuleSetConfig(BaseModel):
-    """Declarative specification for one logical rule set."""
+class DomainRuleSetConfig(BaseModel):
+    """Declarative specification for one logical domain rule set."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -112,7 +161,59 @@ class RuleSetConfig(BaseModel):
     attrs: list[str] = Field(default_factory=list)
     attr_policies: dict[str, str] = Field(default_factory=dict)
     policy: str | None = None
-    targets: list[TargetName] | None = None
+    targets: list[DomainTarget] | None = None
+
+
+class IPRuleSetConfig(BaseModel):
+    """Declarative specification for one logical IP/ASN rule set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    upstream: list[str] = Field(default_factory=list)
+    external: list[str] = Field(default_factory=list)
+    local: list[Path] = Field(default_factory=list)
+    include: list[str] = Field(default_factory=list)
+    exclude: list[str] = Field(default_factory=list)
+    policy: str | None = None
+    targets: list[IPTarget] | None = None
+
+
+class ClashExtraRuleSetConfig(BaseModel):
+    """Declarative specification for one Mihomo classical extra rule set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    local: list[Path] = Field(default_factory=list)
+    include: list[str] = Field(default_factory=list)
+
+
+class ExtrasConfig(BaseModel):
+    """Client-specific extra rule sets outside cross-client domain/IP IR."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    clash: dict[str, ClashExtraRuleSetConfig] = Field(default_factory=dict)
+
+
+def _detect_include_cycles(section: str, includes_by_name: dict[str, list[str]]) -> None:
+    """Detect cycles in ruleset `include` references within a section."""
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def dfs(node: str, trail: list[str]) -> None:
+        if node in visited:
+            return
+        if node in visiting:
+            cycle = " -> ".join([*trail, node])
+            raise ValueError(f"Cycle detected in {section} include graph: {cycle}")
+        visiting.add(node)
+        for dep in includes_by_name[node]:
+            dfs(dep, [*trail, node])
+        visiting.remove(node)
+        visited.add(node)
+
+    for key in includes_by_name:
+        dfs(key, [])
 
 
 class ManifestConfig(BaseModel):
@@ -124,71 +225,118 @@ class ManifestConfig(BaseModel):
     sources: dict[str, SourceConfig]
     defaults: DefaultsConfig
     targets: TargetsConfig = Field(default_factory=TargetsConfig)
-    rulesets: dict[str, RuleSetConfig]
+    domains: dict[str, DomainRuleSetConfig]
+    ips: dict[str, IPRuleSetConfig] = Field(default_factory=dict)
+    extras: ExtrasConfig = Field(default_factory=ExtrasConfig)
 
     @model_validator(mode="after")
     def _validate_references_and_graph(self) -> ManifestConfig:
         """Validate cross-references, source types, and acyclic includes."""
-        default_source = self.sources.get(self.defaults.source)
-        if not isinstance(default_source, GeositeSourceConfig):
-            raise ValueError(f"defaults.source '{self.defaults.source}' must reference a 'geosite-dat' source")
+        default_geosite = self.sources.get(self.defaults.geosite_source)
+        if not isinstance(default_geosite, GeositeSourceConfig):
+            raise ValueError(
+                f"defaults.geosite_source '{self.defaults.geosite_source}' must reference a 'geosite-dat' source"
+            )
 
-        if not self.rulesets:
-            raise ValueError("manifest must define at least one ruleset")
+        if self.defaults.geoip_source is not None:
+            default_geoip = self.sources.get(self.defaults.geoip_source)
+            if not isinstance(default_geoip, GeoipSourceConfig):
+                raise ValueError(
+                    f"defaults.geoip_source '{self.defaults.geoip_source}' must reference a 'geoip-dat' source"
+                )
 
-        for name, ruleset in self.rulesets.items():
+        if not (self.domains or self.ips or self.extras.clash):
+            raise ValueError("manifest must define at least one ruleset in domains, ips, or extras.clash")
+
+        self._validate_domains()
+        self._validate_ips()
+        self._validate_clash_extras()
+        return self
+
+    def _validate_domains(self) -> None:
+        for name, ruleset in self.domains.items():
             if not name or name != name.lower():
-                raise ValueError(f"Ruleset key '{name}' must be lowercase")
+                raise ValueError(f"Domain ruleset key '{name}' must be lowercase")
             if not (ruleset.upstream or ruleset.external or ruleset.local or ruleset.include):
-                raise ValueError(f"Ruleset '{name}' must define at least one of upstream, external, local, or include")
+                raise ValueError(
+                    f"Domain ruleset '{name}' must define at least one of upstream, external, local, or include"
+                )
 
             for ext_name in ruleset.external:
                 ext_src = self.sources.get(ext_name)
                 if not isinstance(ext_src, RuleListSourceConfig):
-                    raise ValueError(f"Ruleset '{name}' external '{ext_name}' must reference a 'rule-list' source")
+                    raise ValueError(
+                        f"Domain ruleset '{name}' external '{ext_name}' must reference a 'rule-list' source"
+                    )
 
             for upstream_ref in ruleset.upstream:
                 if ":" in upstream_ref:
                     src_name, tag = upstream_ref.split(":", 1)
                     if not tag.strip():
-                        raise ValueError(f"Ruleset '{name}' has empty tag in upstream '{upstream_ref}'")
+                        raise ValueError(f"Domain ruleset '{name}' has empty tag in upstream '{upstream_ref}'")
                     src = self.sources.get(src_name)
                     if not isinstance(src, GeositeSourceConfig):
                         raise ValueError(
-                            f"Ruleset '{name}' upstream '{upstream_ref}' references unknown or non-geosite source '{src_name}'"
+                            f"Domain ruleset '{name}' upstream '{upstream_ref}' references unknown or non-geosite source '{src_name}'"
                         )
 
             for inc in ruleset.include:
-                if inc not in self.rulesets:
-                    raise ValueError(f"Ruleset '{name}' includes undefined ruleset '{inc}'")
+                if inc not in self.domains:
+                    raise ValueError(f"Domain ruleset '{name}' includes undefined domain ruleset '{inc}'")
 
             declared_attrs = {attr.strip().lower() for attr in ruleset.attrs}
             for attr_key in ruleset.attr_policies:
                 if attr_key.strip().lower() not in declared_attrs:
-                    raise ValueError(f"Ruleset '{name}' attr_policies key '{attr_key}' is not listed in attrs")
+                    raise ValueError(f"Domain ruleset '{name}' attr_policies key '{attr_key}' is not listed in attrs")
 
-        self._detect_include_cycles()
-        return self
+        _detect_include_cycles("domains", {k: v.include for k, v in self.domains.items()})
 
-    def _detect_include_cycles(self) -> None:
-        """Detect cycles in ruleset `include` references."""
-        visiting: set[str] = set()
-        visited: set[str] = set()
+    def _validate_ips(self) -> None:
+        for name, ruleset in self.ips.items():
+            if not name or name != name.lower():
+                raise ValueError(f"IP ruleset key '{name}' must be lowercase")
+            if not (ruleset.upstream or ruleset.external or ruleset.local or ruleset.include):
+                raise ValueError(
+                    f"IP ruleset '{name}' must define at least one of upstream, external, local, or include"
+                )
 
-        def dfs(node: str, trail: list[str]) -> None:
-            if node in visited:
-                return
-            if node in visiting:
-                cycle = " -> ".join([*trail, node])
-                raise ValueError(f"Cycle detected in ruleset include graph: {cycle}")
-            visiting.add(node)
-            for dep in self.rulesets[node].include:
-                dfs(dep, [*trail, node])
-            visiting.remove(node)
-            visited.add(node)
+            for ext_name in ruleset.external:
+                ext_src = self.sources.get(ext_name)
+                if not isinstance(ext_src, RuleListSourceConfig):
+                    raise ValueError(f"IP ruleset '{name}' external '{ext_name}' must reference a 'rule-list' source")
 
-        for key in self.rulesets:
-            dfs(key, [])
+            for upstream_ref in ruleset.upstream:
+                if ":" in upstream_ref:
+                    src_name, tag = upstream_ref.split(":", 1)
+                    if not tag.strip():
+                        raise ValueError(f"IP ruleset '{name}' has empty tag in upstream '{upstream_ref}'")
+                    src = self.sources.get(src_name)
+                    if not isinstance(src, GeoipSourceConfig):
+                        raise ValueError(
+                            f"IP ruleset '{name}' upstream '{upstream_ref}' references unknown or non-geoip source '{src_name}'"
+                        )
+                elif self.defaults.geoip_source is None:
+                    raise ValueError(
+                        f"IP ruleset '{name}' upstream '{upstream_ref}' requires defaults.geoip_source to be configured"
+                    )
+
+            for inc in ruleset.include:
+                if inc not in self.ips:
+                    raise ValueError(f"IP ruleset '{name}' includes undefined IP ruleset '{inc}'")
+
+        _detect_include_cycles("ips", {k: v.include for k, v in self.ips.items()})
+
+    def _validate_clash_extras(self) -> None:
+        for name, ruleset in self.extras.clash.items():
+            if not name or name != name.lower():
+                raise ValueError(f"Clash extra ruleset key '{name}' must be lowercase")
+            if not (ruleset.local or ruleset.include):
+                raise ValueError(f"Clash extra ruleset '{name}' must define at least one of local or include")
+            for inc in ruleset.include:
+                if inc not in self.extras.clash:
+                    raise ValueError(f"Clash extra ruleset '{name}' includes undefined clash extra '{inc}'")
+
+        _detect_include_cycles("extras.clash", {k: v.include for k, v in self.extras.clash.items()})
 
 
 def load_manifest(manifest_path: Path) -> ManifestConfig:

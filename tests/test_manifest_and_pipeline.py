@@ -5,15 +5,23 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
+from h451.geoip_codec import (
+    decode_geoip_dat,
+    encode_geoip_dat,
+)
 from h451.geosite_codec import (
     decode_geosite_dat,
     encode_geosite_dat,
 )
 from h451.ir import (
     DomainRule,
+    DomainRuleSet,
     DomainType,
-    RuleSet,
+    IPRule,
+    IPRuleSet,
+    IPType,
 )
 from h451.pipeline import (
     build_project,
@@ -35,19 +43,25 @@ def _stage_mock_sources(cache_dir: Path, urls_and_bytes: dict[str, bytes]) -> No
 def test_real_repo_manifest_and_local_rules_validate_offline() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     manifest = validate_project(repo_root / "manifest.yaml")
-    assert manifest.defaults.source == "metacubex"
-    assert "bank" in manifest.rulesets
-    assert "broker" in manifest.rulesets
+    assert manifest.defaults.geosite_source == "metacubex"
+    assert manifest.defaults.geoip_source == "metacubex_geoip"
+    assert "bank" in manifest.domains
+    assert "broker" in manifest.domains
+    assert "cn-lite" in manifest.domains
+    assert "broker" in manifest.ips
+    assert "game" in manifest.extras.clash
+    assert "download" in manifest.extras.clash
 
 
-def test_build_pipeline_offline_with_attrs_includes_and_source_pin(tmp_path: Path) -> None:
-    metacubex_url = "https://example.invalid/metacubex/geosite.dat"
-    loyalsoldier_url = "https://example.invalid/loyalsoldier/geosite.dat"
+def test_build_pipeline_offline_three_layers(tmp_path: Path) -> None:
+    metacubex_gs_url = "https://example.invalid/metacubex/geosite.dat"
+    loyalsoldier_gs_url = "https://example.invalid/loyalsoldier/geosite.dat"
+    metacubex_gi_url = "https://example.invalid/metacubex/geoip.dat"
     external_url = "https://example.invalid/external/broker.yaml"
 
-    metacubex_dat = encode_geosite_dat(
+    metacubex_gs_dat = encode_geosite_dat(
         [
-            RuleSet(
+            DomainRuleSet(
                 name="apple",
                 policy="Apple",
                 rules=(
@@ -56,16 +70,16 @@ def test_build_pipeline_offline_with_attrs_includes_and_source_pin(tmp_path: Pat
                     DomainRule(DomainType.REGEX, r"^cn-cdn[0-9]+\.apple\.com$", frozenset({"cn"})),
                 ),
             ),
-            RuleSet(
+            DomainRuleSet(
                 name="apple-intelligence",
                 policy="AppleProxy",
                 rules=(DomainRule(DomainType.FULL, "apple-relay.cloudflare.com"),),
             ),
         ]
     )
-    loyalsoldier_dat = encode_geosite_dat(
+    loyalsoldier_gs_dat = encode_geosite_dat(
         [
-            RuleSet(
+            DomainRuleSet(
                 name="apple",
                 policy="Apple",
                 rules=(
@@ -75,22 +89,43 @@ def test_build_pipeline_offline_with_attrs_includes_and_source_pin(tmp_path: Pat
             ),
         ]
     )
-    external_yaml = b"payload:\n  - DOMAIN-SUFFIX,ext-broker.com\n  - IP-CIDR,10.0.0.0/8\n"
+    metacubex_gi_dat, _ = encode_geoip_dat(
+        [
+            IPRuleSet(
+                name="telegram",
+                policy="Telegram",
+                rules=(
+                    IPRule(IPType.CIDR4, "91.108.4.0/22"),
+                    IPRule(IPType.CIDR6, "2001:b28:f23d::/48"),
+                ),
+            ),
+            IPRuleSet(
+                name="cn",
+                policy="China",
+                rules=(IPRule(IPType.CIDR4, "1.0.1.0/24"),),
+            ),
+        ]
+    )
+    external_yaml = b"payload:\n  - DOMAIN-SUFFIX,ext-broker.com\n  - IP-CIDR,10.0.0.0/8,no-resolve\n  - IP-ASN,62041\n  - PROCESS-NAME,Foo.exe\n"
 
     cache_dir = tmp_path / "cache"
     _stage_mock_sources(
         cache_dir,
         {
-            metacubex_url: metacubex_dat,
-            loyalsoldier_url: loyalsoldier_dat,
+            metacubex_gs_url: metacubex_gs_dat,
+            loyalsoldier_gs_url: loyalsoldier_gs_dat,
+            metacubex_gi_url: metacubex_gi_dat,
             external_url: external_yaml,
         },
     )
 
-    rules_dir = tmp_path / "rules"
-    rules_dir.mkdir()
+    rules_dir = tmp_path / "rules" / "custom"
+    rules_dir.mkdir(parents=True)
     (rules_dir / "ifast.txt").write_text("ifastgb.com\n!bad.ifastgb.com\n", encoding="utf-8")
-    (rules_dir / "tiger.txt").write_text("itiger.cn\nwildcard:laohu?.com\n", encoding="utf-8")
+    (rules_dir / "tiger.txt").write_text(
+        "itiger.cn\nwildcard:laohu?.com\nclash:PROCESS-NAME,Tiger.exe\n",
+        encoding="utf-8",
+    )
 
     manifest_path = tmp_path / "manifest.yaml"
     manifest_path.write_text(
@@ -99,25 +134,37 @@ version: 1
 sources:
   metacubex:
     type: geosite-dat
-    url: {metacubex_url}
+    url: {metacubex_gs_url}
   loyalsoldier:
     type: geosite-dat
-    url: {loyalsoldier_url}
+    url: {loyalsoldier_gs_url}
+  metacubex_geoip:
+    type: geoip-dat
+    url: {metacubex_gi_url}
   ext_broker:
     type: rule-list
     format: clash-yaml
     url: {external_url}
 defaults:
-  source: loyalsoldier
-  targets: [geosite, quantumultx]
+  geosite_source: loyalsoldier
+  geoip_source: metacubex_geoip
+  domain_targets: [geosite, quantumultx]
+  ip_targets: [geoip, quantumultx]
 targets:
   geosite:
     enabled: true
     output: geosite.dat
+  geoip:
+    enabled: true
+    output: geoip.dat
   quantumultx:
     enabled: true
     output_dir: quantumultx
-rulesets:
+    ip_subdir: ip
+  clash:
+    enabled: true
+    output_dir: clash
+domains:
   apple:
     upstream: [apple]
     attrs: [cn]
@@ -128,10 +175,10 @@ rulesets:
     upstream: ["metacubex:apple-intelligence"]
     policy: AppleProxy
   ifast:
-    local: [rules/ifast.txt]
+    local: [rules/custom/ifast.txt]
     policy: iFAST
   tiger:
-    local: [rules/tiger.txt]
+    local: [rules/custom/tiger.txt]
     policy: Tiger
   bank:
     include: [ifast]
@@ -140,6 +187,21 @@ rulesets:
     external: [ext_broker]
     include: [tiger]
     policy: Broker
+ips:
+  telegram:
+    upstream: [telegram]
+    policy: Telegram
+  broker:
+    external: [ext_broker]
+    policy: Broker
+  cn:
+    upstream: [cn]
+    policy: China
+    targets: [geoip]
+extras:
+  clash:
+    broker:
+      local: [rules/custom/tiger.txt]
 """,
         encoding="utf-8",
     )
@@ -148,28 +210,91 @@ rulesets:
     summary = build_project(manifest_path, output_dir, cache_dir=cache_dir, offline=True)
 
     assert (output_dir / "geosite.dat").is_file()
-    assert (output_dir / "geosite.dat.sha256sum").is_file()
-    assert (output_dir / "quantumultx" / "apple.list").is_file()
+    assert (output_dir / "geoip.dat").is_file()
+    assert (output_dir / "geoip.dat.sha256sum").is_file()
     assert (output_dir / "quantumultx" / "apple@cn.list").is_file()
-    assert (output_dir / "quantumultx" / "ifast.list").is_file()
-    assert (output_dir / "quantumultx" / "bank.list").is_file()
-    assert (output_dir / "quantumultx" / "broker.list").is_file()
+    assert (output_dir / "quantumultx" / "ip" / "telegram.list").is_file()
+    assert (output_dir / "quantumultx" / "ip" / "broker.list").is_file()
+    assert not (output_dir / "quantumultx" / "ip" / "cn.list").exists()
+    assert (output_dir / "clash" / "broker.yaml").is_file()
 
-    apple_cn_list = (output_dir / "quantumultx" / "apple@cn.list").read_text(encoding="utf-8")
-    assert "HOST,apps.mzstatic.com,China" in apple_cn_list
+    # Quantumult X IP lists must use 3-field syntax without no-resolve.
+    qx_broker_ip = (output_dir / "quantumultx" / "ip" / "broker.list").read_text(encoding="utf-8")
+    assert "IP-CIDR,10.0.0.0/8,Broker" in qx_broker_ip
+    assert "IP-ASN,62041,Broker" in qx_broker_ip
+    assert "no-resolve" not in qx_broker_ip
 
-    broker_list = (output_dir / "quantumultx" / "broker.list").read_text(encoding="utf-8")
-    assert "HOST-SUFFIX,ext-broker.com,Broker" in broker_list
-    assert "HOST-SUFFIX,itiger.cn,Broker" in broker_list
-    assert "HOST-WILDCARD,laohu?.com,Broker" in broker_list
+    qx_tg_ip = (output_dir / "quantumultx" / "ip" / "telegram.list").read_text(encoding="utf-8")
+    assert "IP6-CIDR,2001:b28:f23d::/48,Telegram" in qx_tg_ip
 
-    decoded = decode_geosite_dat((output_dir / "geosite.dat").read_bytes())
-    assert "apple-intelligence" in decoded
-    assert DomainRule(DomainType.REGEX, r"^laohu.\.com$") in decoded["broker"]
+    clash_broker = yaml.safe_load((output_dir / "clash" / "broker.yaml").read_text(encoding="utf-8"))
+    assert clash_broker == {"payload": ["PROCESS-NAME,Tiger.exe"]}
 
-    assert summary.skipped_external_rules == {"ext_broker": {"IP-CIDR": 1}}
+    decoded_gs = decode_geosite_dat((output_dir / "geosite.dat").read_bytes())
+    assert "apple-intelligence" in decoded_gs
+    assert DomainRule(DomainType.REGEX, r"^laohu.\.com$") in decoded_gs["broker"]
+
+    decoded_gi = decode_geoip_dat((output_dir / "geoip.dat").read_bytes())
+    assert set(decoded_gi.keys()) == {"broker", "cn", "telegram"}
+
+    assert summary.skipped_external_rules == {"ext_broker": {"PROCESS-NAME": 1}}
     metadata = json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))
-    assert metadata["default_source"] == "loyalsoldier"
+    assert metadata["default_geosite_source"] == "loyalsoldier"
+    assert metadata["default_geoip_source"] == "metacubex_geoip"
+    assert metadata["clash_extras"] == [{"count": 1, "name": "broker"}]
+
+
+def test_completeness_check_rejects_unconsumed_mixed_entries(tmp_path: Path) -> None:
+    rules_dir = tmp_path / "rules" / "custom"
+    rules_dir.mkdir(parents=True)
+    (rules_dir / "game.txt").write_text("wowhead.com\nclash:PROCESS-NAME,CurseForge.exe\n", encoding="utf-8")
+
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+version: 1
+sources:
+  metacubex:
+    type: geosite-dat
+    url: https://example.invalid/geosite.dat
+defaults:
+  geosite_source: metacubex
+domains:
+  game:
+    local: [rules/custom/game.txt]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="contains 'clash:' rules"):
+        validate_project(manifest_path)
+
+
+def test_completeness_check_rejects_orphan_file_under_custom(tmp_path: Path) -> None:
+    rules_dir = tmp_path / "rules" / "custom"
+    rules_dir.mkdir(parents=True)
+    (rules_dir / "used.txt").write_text("example.com\n", encoding="utf-8")
+    (rules_dir / "orphan.txt").write_text("unused.example.com\n", encoding="utf-8")
+
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+version: 1
+sources:
+  metacubex:
+    type: geosite-dat
+    url: https://example.invalid/geosite.dat
+defaults:
+  geosite_source: metacubex
+domains:
+  used:
+    local: [rules/custom/used.txt]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=r"Unreferenced local rule file.*orphan\.txt"):
+        validate_project(manifest_path)
 
 
 def test_missing_upstream_tag_fails_closed(tmp_path: Path) -> None:
@@ -186,8 +311,8 @@ sources:
     type: geosite-dat
     url: {url}
 defaults:
-  source: metacubex
-rulesets:
+  geosite_source: metacubex
+domains:
   nonexistent:
     upstream: [does-not-exist]
 """,
@@ -208,8 +333,8 @@ sources:
     type: geosite-dat
     url: https://example.invalid/geosite.dat
 defaults:
-  source: metacubex
-rulesets:
+  geosite_source: metacubex
+domains:
   a:
     include: [b]
   b:
