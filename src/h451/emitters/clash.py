@@ -19,6 +19,13 @@ if TYPE_CHECKING:
     from h451.ir import ClashExtraRuleSet
 
 
+class _IndentedSafeDumper(yaml.SafeDumper):
+    """YAML safe dumper that indents block sequences under mappings."""
+
+    def increase_indent(self, flow: bool = False, indentless: bool = False) -> None:
+        super().increase_indent(flow=flow, indentless=False)
+
+
 class ClashExtraEmitter:
     """Emit Mihomo `behavior: classical` YAML rule-provider files under `clash/`."""
 
@@ -46,9 +53,11 @@ class ClashExtraEmitter:
                     f"# Total Rules: {len(ruleset.rules)}",
                 ]
             )
-            body = yaml.safe_dump(
+            body = yaml.dump(
                 {"payload": list(ruleset.rules)},
+                Dumper=_IndentedSafeDumper,
                 allow_unicode=True,
+                indent=2,
                 sort_keys=False,
                 width=1000,
             )

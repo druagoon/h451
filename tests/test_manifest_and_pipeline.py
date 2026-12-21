@@ -227,7 +227,9 @@ extras:
     qx_tg_ip = (output_dir / "quantumultx" / "ip" / "telegram.list").read_text(encoding="utf-8")
     assert "IP6-CIDR,2001:b28:f23d::/48,Telegram" in qx_tg_ip
 
-    clash_broker = yaml.safe_load((output_dir / "clash" / "broker.yaml").read_text(encoding="utf-8"))
+    clash_broker_text = (output_dir / "clash" / "broker.yaml").read_text(encoding="utf-8")
+    assert "payload:\n  - PROCESS-NAME,Tiger.exe\n" in clash_broker_text
+    clash_broker = yaml.safe_load(clash_broker_text)
     assert clash_broker == {"payload": ["PROCESS-NAME,Tiger.exe"]}
 
     decoded_gs = decode_geosite_dat((output_dir / "geosite.dat").read_bytes())
