@@ -1,102 +1,91 @@
 # Microsoft Windows
 download.microsoft.com
-update.microsoft.com
 windowsupdate.com
-delivery.mp.microsoft.com
-
-# Microsoft Office
-officecdn.microsoft.com
-officecdn.microsoft.com.edgesuite.net
 
 # Microsoft Azure
 blob.core.windows.net
 azureedge.net
 
 # GitHub
-# full:objects.githubusercontent.com
-# full:release-assets.githubusercontent.com # GitHub releases
-githubusercontent.com # GitHub user-generated content
+githubusercontent.com  # GitHub user-generated content
+full:codeload.github.com  # GitHub source archive downloads
 
 # Google
-dl.google.com # Google core download center
-full:storage.googleapis.com # Google Cloud public storage
-gvt1.com # Google video transcoding 1
-gvt2.com # Google video transcoding 2
-gvt3.com # Google video transcoding 3
-usercontent.google.com # Google user-generated content
+dl.google.com  # Google core download center
+storage.googleapis.com  # Google Cloud public storage
+gvt1.com  # Google download & update CDN
+usercontent.google.com  # Google user-generated content
 googleusercontent.com
-ggpht.com # Google Photos
-# photos.google.com # Google Photos
-# drive.google.com # Google Drive
-# gstatic.com # Google static content
 
 # Amazon
-cloudfront.net # Amazon CloudFront
-s3.amazonaws.com # Amazon S3
-s3-accelerate.amazonaws.com # Amazon S3 accelerate
-wildcard:*.s3.*.amazonaws.com # Amazon S3
+cloudfront.net  # Amazon CloudFront
+s3.amazonaws.com  # Amazon S3
+s3-accelerate.amazonaws.com  # Amazon S3 accelerate
+wildcard:*.s3.*.amazonaws.com  # Amazon S3 virtual-hosted regional
+wildcard:s3.*.amazonaws.com  # Amazon S3 path-style regional
+wildcard:*.s3-*.amazonaws.com  # Amazon S3 legacy regional
 
 # Cloudflare
-cloudflare.net
-cloudflarestorage.com
+cloudflarestorage.com  # Cloudflare R2 S3 endpoint
+r2.dev  # Cloudflare R2 public buckets
 
 # Fastly
 fastly.net
 
 # Akamai
 akamaihd.net
-edgekey.net
 
-# Docker registries
-full:registry-1.docker.io
+# Container registries
+docker.io
 full:production.cloudflare.docker.com
-ecr.io
-gcr.io
 ghcr.io
+gcr.io
+pkg.dev  # Google Artifact Registry
 quay.io
-public.ecr.aws
-keyword:docker
-keyword:registry
+mcr.microsoft.com
+registry.k8s.io
+azurecr.io
+registry.gitlab.com
+nvcr.io
+ecr.aws
+wildcard:*.dkr.ecr.*.amazonaws.com
 
 # VSCode
 # See: https://code.visualstudio.com/docs/setup/network#_common-hostnames
-full:update.code.visualstudio.com # Visual Studio Code download and update server
-full:vscode.download.prss.microsoft.com # Visual Studio Code download CDN
-full:download.visualstudio.microsoft.com # Visual Studio download server
-gallery.vsassets.io # Visual Studio Marketplace
-gallerycdn.vsassets.io # Visual Studio Marketplace
-vsassets.io # Visual Studio Marketplace
-vscode-cdn.net # Visual Studio Code CDN
+full:update.code.visualstudio.com  # Visual Studio Code download and update server
+full:vscode.download.prss.microsoft.com  # Visual Studio Code download CDN
+full:download.visualstudio.microsoft.com  # Visual Studio download server
+vsassets.io  # Visual Studio Marketplace
+vscode-cdn.net  # Visual Studio Code CDN
 
 # Mozilla
-cdn.mozilla.net # Mozilla CDN
+cdn.mozilla.net  # Mozilla CDN
 
-# Ubuntu
-cloud-images.ubuntu.com # Ubuntu cloud images
-# Debian
-debian.map.fastlydns.net # Debian CDN
+# Linux repositories
+deb.debian.org  # Debian apt repository
+security.debian.org  # Debian security repository
+archive.ubuntu.com  # Ubuntu apt repository
+security.ubuntu.com  # Ubuntu security repository
+cloud-images.ubuntu.com  # Ubuntu cloud images
 
-# K8s
-dl.k8s.io # Kubernetes download
-
-# Maven
-maven.org # Maven
-
-# ClickHouse
-repo.clickhouse.com # ClickHouse repo
-
-# Vagrant
-vagrantcloud.com # Vagrant boxes
-
-# OrbStack
-full:cdn-images.orbstack.dev # OrbStack download images
+# Package managers & dev tools
+files.pythonhosted.org  # PyPI package downloads
+static.crates.io  # Rust crate downloads
+static.rust-lang.org  # Rust toolchain downloads
+proxy.golang.org  # Go module proxy
+registry.npmjs.org  # npm registry
+maven.org  # Maven
+dl.k8s.io  # Kubernetes download
+repo.clickhouse.com  # ClickHouse repo
+full:cdn-updates.orbstack.dev  # OrbStack download images
 
 # Discord
-discordapp.com
+full:cdn.discordapp.com
 discordapp.net
 
-# Common non-CN download/CDN wildcard rules
-clash:AND,((DOMAIN-WILDCARD,cdn.*),(NOT,((GEOSITE,cn))))
-clash:AND,((DOMAIN-WILDCARD,releases.*),(NOT,((GEOSITE,cn))))
-clash:AND,((DOMAIN-WILDCARD,dl.*),(NOT,((GEOSITE,cn))))
-clash:AND,((DOMAIN-WILDCARD,download?.*),(NOT,((GEOSITE,cn))))
+# Common non-CN download/CDN extra rules
+clash:AND,((DOMAIN-REGEX,^cdn\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+clash:AND,((DOMAIN-REGEX,^cdn[-0-9][a-z0-9-]*\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+clash:AND,((DOMAIN-WILDCARD,releases.*),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+clash:AND,((DOMAIN-REGEX,^dl[0-9]*\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+clash:AND,((DOMAIN-REGEX,^downloads?[0-9]*\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))

@@ -32,8 +32,8 @@ make validate
 make build
 
 # Inspect tags and counts inside geosite.dat or geoip.dat
-uv run h451 inspect dist/geosite.dat
-uv run h451 inspect dist/geoip.dat
+make inspect-geosite
+make inspect-geoip
 ```
 
 ## Client Subscriptions (`release` Branch & GitHub Release)
