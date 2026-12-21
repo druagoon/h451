@@ -43,8 +43,8 @@ def _stage_mock_sources(cache_dir: Path, urls_and_bytes: dict[str, bytes]) -> No
 def test_real_repo_manifest_and_local_rules_validate_offline() -> None:
     repo_root = Path(__file__).resolve().parents[1]
     manifest = validate_project(repo_root / "manifest.yaml")
-    assert manifest.defaults.geosite_source == "metacubex"
-    assert manifest.defaults.geoip_source == "metacubex_geoip"
+    assert manifest.defaults.domains.upstream_source == "metacubex"
+    assert manifest.defaults.ips.upstream_source == "metacubex_geoip"
     assert "bank" in manifest.domains
     assert "broker" in manifest.domains
     assert "cn-lite" in manifest.domains
@@ -146,10 +146,12 @@ sources:
     format: clash-yaml
     url: {external_url}
 defaults:
-  geosite_source: loyalsoldier
-  geoip_source: metacubex_geoip
-  domain_targets: [geosite, quantumultx]
-  ip_targets: [geoip, quantumultx]
+  domains:
+    upstream_source: loyalsoldier
+    targets: [geosite, quantumultx]
+  ips:
+    upstream_source: metacubex_geoip
+    targets: [geoip, quantumultx]
 targets:
   geosite:
     enabled: true
@@ -241,8 +243,8 @@ extras:
 
     assert summary.skipped_external_rules == {"ext_broker": {"PROCESS-NAME": 1}}
     metadata = json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))
-    assert metadata["default_geosite_source"] == "loyalsoldier"
-    assert metadata["default_geoip_source"] == "metacubex_geoip"
+    assert metadata["defaults"]["domains"]["upstream_source"] == "loyalsoldier"
+    assert metadata["defaults"]["ips"]["upstream_source"] == "metacubex_geoip"
     assert metadata["clash_extras"] == [{"count": 1, "name": "broker"}]
 
 
@@ -260,7 +262,8 @@ sources:
     type: geosite-dat
     url: https://example.invalid/geosite.dat
 defaults:
-  geosite_source: metacubex
+  domains:
+    upstream_source: metacubex
 domains:
   game:
     local: [rules/custom/game.txt]
@@ -287,7 +290,8 @@ sources:
     type: geosite-dat
     url: https://example.invalid/geosite.dat
 defaults:
-  geosite_source: metacubex
+  domains:
+    upstream_source: metacubex
 domains:
   used:
     local: [rules/custom/used.txt]
@@ -313,7 +317,8 @@ sources:
     type: geosite-dat
     url: {url}
 defaults:
-  geosite_source: metacubex
+  domains:
+    upstream_source: metacubex
 domains:
   nonexistent:
     upstream: [does-not-exist]
@@ -335,7 +340,8 @@ sources:
     type: geosite-dat
     url: https://example.invalid/geosite.dat
 defaults:
-  geosite_source: metacubex
+  domains:
+    upstream_source: metacubex
 domains:
   a:
     include: [b]
@@ -345,4 +351,88 @@ domains:
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="Cycle detected"):
+        validate_project(manifest_path)
+
+
+def test_local_only_manifest_omits_defaults_and_uses_default_targets(tmp_path: Path) -> None:
+    rules_dir = tmp_path / "rules" / "custom"
+    rules_dir.mkdir(parents=True)
+    (rules_dir / "local.txt").write_text("example.com\nip-cidr:192.0.2.0/24\n", encoding="utf-8")
+
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+version: 1
+sources: {}
+domains:
+  demo:
+    local: [rules/custom/local.txt]
+ips:
+  demo:
+    local: [rules/custom/local.txt]
+""",
+        encoding="utf-8",
+    )
+
+    manifest = validate_project(manifest_path)
+    assert manifest.defaults.domains.upstream_source is None
+    assert [t.value for t in manifest.defaults.domains.targets] == ["geosite", "quantumultx"]
+    assert manifest.defaults.ips.upstream_source is None
+    assert [t.value for t in manifest.defaults.ips.targets] == ["geoip", "quantumultx"]
+
+
+def test_unprefixed_domain_upstream_requires_default_source(tmp_path: Path) -> None:
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+version: 1
+sources: {}
+domains:
+  demo:
+    upstream: [apple]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=r"defaults\.domains\.upstream_source"):
+        validate_project(manifest_path)
+
+
+def test_unprefixed_ip_upstream_requires_default_source(tmp_path: Path) -> None:
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+version: 1
+sources: {}
+domains: {}
+ips:
+  demo:
+    upstream: [cn]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=r"defaults\.ips\.upstream_source"):
+        validate_project(manifest_path)
+
+
+def test_old_flat_defaults_keys_rejected(tmp_path: Path) -> None:
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+version: 1
+sources:
+  metacubex:
+    type: geosite-dat
+    url: https://example.invalid/geosite.dat
+defaults:
+  geosite_source: metacubex
+domains:
+  demo:
+    upstream: [apple]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="geosite_source"):
         validate_project(manifest_path)

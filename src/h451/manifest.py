@@ -89,15 +89,31 @@ def _default_ip_targets() -> list[IPTarget]:
     return [TargetName.GEOIP, TargetName.QUANTUMULTX]
 
 
-class DefaultsConfig(BaseModel):
-    """Global manifest defaults."""
+class DomainDefaultsConfig(BaseModel):
+    """Default settings for entries in the `domains` section."""
 
     model_config = ConfigDict(extra="forbid")
 
-    geosite_source: str = Field(min_length=1)
-    geoip_source: str | None = None
-    domain_targets: list[DomainTarget] = Field(default_factory=_default_domain_targets)
-    ip_targets: list[IPTarget] = Field(default_factory=_default_ip_targets)
+    upstream_source: Annotated[str, Field(min_length=1)] | None = None
+    targets: list[DomainTarget] = Field(default_factory=_default_domain_targets)
+
+
+class IPDefaultsConfig(BaseModel):
+    """Default settings for entries in the `ips` section."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    upstream_source: Annotated[str, Field(min_length=1)] | None = None
+    targets: list[IPTarget] = Field(default_factory=_default_ip_targets)
+
+
+class DefaultsConfig(BaseModel):
+    """Global manifest defaults grouped by rule layer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    domains: DomainDefaultsConfig = Field(default_factory=DomainDefaultsConfig)
+    ips: IPDefaultsConfig = Field(default_factory=IPDefaultsConfig)
 
 
 class GeositeTargetConfig(BaseModel):
@@ -223,7 +239,7 @@ class ManifestConfig(BaseModel):
 
     version: Literal[1]
     sources: dict[str, SourceConfig]
-    defaults: DefaultsConfig
+    defaults: DefaultsConfig = Field(default_factory=DefaultsConfig)
     targets: TargetsConfig = Field(default_factory=TargetsConfig)
     domains: dict[str, DomainRuleSetConfig]
     ips: dict[str, IPRuleSetConfig] = Field(default_factory=dict)
@@ -232,17 +248,20 @@ class ManifestConfig(BaseModel):
     @model_validator(mode="after")
     def _validate_references_and_graph(self) -> ManifestConfig:
         """Validate cross-references, source types, and acyclic includes."""
-        default_geosite = self.sources.get(self.defaults.geosite_source)
-        if not isinstance(default_geosite, GeositeSourceConfig):
-            raise ValueError(
-                f"defaults.geosite_source '{self.defaults.geosite_source}' must reference a 'geosite-dat' source"
-            )
+        if self.defaults.domains.upstream_source is not None:
+            default_geosite = self.sources.get(self.defaults.domains.upstream_source)
+            if not isinstance(default_geosite, GeositeSourceConfig):
+                raise ValueError(
+                    f"defaults.domains.upstream_source '{self.defaults.domains.upstream_source}' "
+                    "must reference a 'geosite-dat' source"
+                )
 
-        if self.defaults.geoip_source is not None:
-            default_geoip = self.sources.get(self.defaults.geoip_source)
+        if self.defaults.ips.upstream_source is not None:
+            default_geoip = self.sources.get(self.defaults.ips.upstream_source)
             if not isinstance(default_geoip, GeoipSourceConfig):
                 raise ValueError(
-                    f"defaults.geoip_source '{self.defaults.geoip_source}' must reference a 'geoip-dat' source"
+                    f"defaults.ips.upstream_source '{self.defaults.ips.upstream_source}' "
+                    "must reference a 'geoip-dat' source"
                 )
 
         if not (self.domains or self.ips or self.extras.clash):
@@ -279,6 +298,11 @@ class ManifestConfig(BaseModel):
                         raise ValueError(
                             f"Domain ruleset '{name}' upstream '{upstream_ref}' references unknown or non-geosite source '{src_name}'"
                         )
+                elif self.defaults.domains.upstream_source is None:
+                    raise ValueError(
+                        f"Domain ruleset '{name}' upstream '{upstream_ref}' "
+                        "requires defaults.domains.upstream_source to be configured"
+                    )
 
             for inc in ruleset.include:
                 if inc not in self.domains:
@@ -315,9 +339,10 @@ class ManifestConfig(BaseModel):
                         raise ValueError(
                             f"IP ruleset '{name}' upstream '{upstream_ref}' references unknown or non-geoip source '{src_name}'"
                         )
-                elif self.defaults.geoip_source is None:
+                elif self.defaults.ips.upstream_source is None:
                     raise ValueError(
-                        f"IP ruleset '{name}' upstream '{upstream_ref}' requires defaults.geoip_source to be configured"
+                        f"IP ruleset '{name}' upstream '{upstream_ref}' "
+                        "requires defaults.ips.upstream_source to be configured"
                     )
 
             for inc in ruleset.include:

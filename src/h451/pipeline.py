@@ -202,8 +202,9 @@ def validate_project(manifest_path: Path) -> ManifestConfig:
             except ValueError as err:
                 raise ValueError(f"Invalid exclude '{excl_spec}' in domain ruleset '{name}': {err}") from err
 
+        default_domain_source = manifest.defaults.domains.upstream_source or ""
         for upstream_ref in cfg.upstream:
-            _, tag, attr = _split_upstream_ref(upstream_ref, manifest.defaults.geosite_source)
+            _, tag, attr = _split_upstream_ref(upstream_ref, default_domain_source)
             if not tag:
                 raise ValueError(f"Empty upstream tag in '{upstream_ref}' for domain ruleset '{name}'")
             if attr is not None and not attr:
@@ -216,9 +217,9 @@ def validate_project(manifest_path: Path) -> ManifestConfig:
             except ValueError as err:
                 raise ValueError(f"Invalid exclude '{excl_spec}' in IP ruleset '{name}': {err}") from err
 
-        default_geoip = manifest.defaults.geoip_source or ""
+        default_ip_source = manifest.defaults.ips.upstream_source or ""
         for upstream_ref in cfg.upstream:
-            _, tag, attr = _split_upstream_ref(upstream_ref, default_geoip)
+            _, tag, attr = _split_upstream_ref(upstream_ref, default_ip_source)
             if not tag:
                 raise ValueError(f"Empty upstream tag in '{upstream_ref}' for IP ruleset '{name}'")
             if attr is not None:
@@ -233,16 +234,17 @@ def _collect_referenced_sources(manifest: ManifestConfig) -> tuple[set[str], set
     geoip_sources: set[str] = set()
     external_sources: set[str] = set()
 
+    default_domain_source = manifest.defaults.domains.upstream_source or ""
     for cfg in manifest.domains.values():
         for ref in cfg.upstream:
-            src_name, _, _ = _split_upstream_ref(ref, manifest.defaults.geosite_source)
+            src_name, _, _ = _split_upstream_ref(ref, default_domain_source)
             geosite_sources.add(src_name)
         external_sources.update(cfg.external)
 
-    default_geoip = manifest.defaults.geoip_source or ""
+    default_ip_source = manifest.defaults.ips.upstream_source or ""
     for cfg in manifest.ips.values():
         for ref in cfg.upstream:
-            src_name, _, _ = _split_upstream_ref(ref, default_geoip)
+            src_name, _, _ = _split_upstream_ref(ref, default_ip_source)
             geoip_sources.add(src_name)
         external_sources.update(cfg.external)
 
@@ -263,10 +265,11 @@ def _render_report(
     lines: list[str] = [
         "# h451 Build Report",
         "",
-        f"- Default geosite source: `{manifest.defaults.geosite_source}`",
     ]
-    if manifest.defaults.geoip_source is not None:
-        lines.append(f"- Default geoip source: `{manifest.defaults.geoip_source}`")
+    if manifest.defaults.domains.upstream_source is not None:
+        lines.append(f"- Default domain upstream source: `{manifest.defaults.domains.upstream_source}`")
+    if manifest.defaults.ips.upstream_source is not None:
+        lines.append(f"- Default IP upstream source: `{manifest.defaults.ips.upstream_source}`")
     lines.extend(
         [
             f"- Aggregate artifact SHA256: `{content_hash}`",
@@ -450,8 +453,9 @@ def build_project(
         for inc_name in cfg.include:
             collected.extend(resolve_domain(inc_name).rules)
 
+        default_domain_source = manifest.defaults.domains.upstream_source or ""
         for upstream_ref in cfg.upstream:
-            src_name, raw_tag, attr_filter = _split_upstream_ref(upstream_ref, manifest.defaults.geosite_source)
+            src_name, raw_tag, attr_filter = _split_upstream_ref(upstream_ref, default_domain_source)
             src_cfg = manifest.sources[src_name]
             if not isinstance(src_cfg, GeositeSourceConfig):
                 raise TypeError(f"Expected GeositeSourceConfig for '{src_name}'")
@@ -491,7 +495,7 @@ def build_project(
                     f"Domain ruleset '{name}' declares attr '{normalized_attr}' but 0 resolved rules carry @{normalized_attr}"
                 )
 
-        target_names = cfg.targets if cfg.targets is not None else manifest.defaults.domain_targets
+        target_names = cfg.targets if cfg.targets is not None else manifest.defaults.domains.targets
         ruleset = DomainRuleSet(
             name=name,
             rules=final_rules,
@@ -516,9 +520,9 @@ def build_project(
         for inc_name in cfg.include:
             collected.extend(resolve_ip(inc_name).rules)
 
-        default_geoip = manifest.defaults.geoip_source or ""
+        default_ip_source = manifest.defaults.ips.upstream_source or ""
         for upstream_ref in cfg.upstream:
-            src_name, raw_tag, _ = _split_upstream_ref(upstream_ref, default_geoip)
+            src_name, raw_tag, _ = _split_upstream_ref(upstream_ref, default_ip_source)
             src_cfg = manifest.sources[src_name]
             if not isinstance(src_cfg, GeoipSourceConfig):
                 raise TypeError(f"Expected GeoipSourceConfig for '{src_name}'")
@@ -542,7 +546,7 @@ def build_project(
         if not final_rules:
             raise ValueError(f"IP ruleset '{name}' resolved to 0 rules")
 
-        target_names = cfg.targets if cfg.targets is not None else manifest.defaults.ip_targets
+        target_names = cfg.targets if cfg.targets is not None else manifest.defaults.ips.targets
         ruleset = IPRuleSet(
             name=name,
             rules=final_rules,
@@ -615,8 +619,16 @@ def build_project(
 
     metadata = {
         "version": manifest.version,
-        "default_geosite_source": manifest.defaults.geosite_source,
-        "default_geoip_source": manifest.defaults.geoip_source,
+        "defaults": {
+            "domains": {
+                "upstream_source": manifest.defaults.domains.upstream_source,
+                "targets": [target.value for target in manifest.defaults.domains.targets],
+            },
+            "ips": {
+                "upstream_source": manifest.defaults.ips.upstream_source,
+                "targets": [target.value for target in manifest.defaults.ips.targets],
+            },
+        },
         "content_hash": content_hash,
         "sources": source_hashes,
         "geosite_tags": [

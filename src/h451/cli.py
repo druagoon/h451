@@ -44,7 +44,8 @@ def validate(
     typer.echo(
         f"Validated {len(config.domains)} domain, {len(config.ips)} IP, and "
         f"{len(config.extras.clash)} clash extra rulesets in {manifest} "
-        f"(geosite: {config.defaults.geosite_source}, geoip: {config.defaults.geoip_source or 'none'})"
+        f"(domains: {config.defaults.domains.upstream_source or 'none'}, "
+        f"ips: {config.defaults.ips.upstream_source or 'none'})"
     )
 
 

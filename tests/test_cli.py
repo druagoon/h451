@@ -83,8 +83,10 @@ sources:
     type: geoip-dat
     url: {gi_url}
 defaults:
-  geosite_source: metacubex
-  geoip_source: metacubex_geoip
+  domains:
+    upstream_source: metacubex
+  ips:
+    upstream_source: metacubex_geoip
 domains:
   demo:
     upstream: [demo]

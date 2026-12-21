@@ -26,14 +26,16 @@ sources:
     url: https://raw.githubusercontent.com/forecho/broker-rules/main/rule/Clash/Broker.yaml
 
 defaults:
-  geosite_source: metacubex
-  geoip_source: metacubex_geoip
-  domain_targets:
-    - geosite
-    - quantumultx
-  ip_targets:
-    - geoip
-    - quantumultx
+  domains:
+    upstream_source: metacubex
+    targets:
+      - geosite
+      - quantumultx
+  ips:
+    upstream_source: metacubex_geoip
+    targets:
+      - geoip
+      - quantumultx
 
 targets:
   geosite:
@@ -51,7 +53,7 @@ targets:
     output_dir: clash
 
 domains:
-  # Advertising & Privacy
+  # Privacy
   category-telemetry:
     upstream:
       - category-telemetry
@@ -59,6 +61,7 @@ domains:
       - rules/custom/privacy.txt
     policy: Privacy
 
+  # Advertising
   category-ads-all:
     upstream:
       - category-ads-all
@@ -86,7 +89,7 @@ domains:
   # Apple
   apple-intelligence:
     upstream:
-      - metacubex:apple-intelligence
+      - apple-intelligence
     policy: AppleProxy
 
   apple:
