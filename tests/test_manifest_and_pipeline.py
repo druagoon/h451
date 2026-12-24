@@ -381,6 +381,33 @@ ips:
     assert [t.value for t in manifest.defaults.ips.targets] == ["geoip", "quantumultx"]
 
 
+@pytest.mark.parametrize(("disabled", "enabled"), [("geosite", "geoip"), ("geoip", "geosite")])
+def test_metadata_omits_tags_for_disabled_database(tmp_path: Path, disabled: str, enabled: str) -> None:
+    (tmp_path / "rules.txt").write_text("example.com\nip-cidr:192.0.2.0/24\n", encoding="utf-8")
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        f"""
+version: 1
+sources: {{}}
+targets:
+  {disabled}:
+    enabled: false
+domains:
+  demo:
+    local: [rules.txt]
+ips:
+  demo:
+    local: [rules.txt]
+""",
+        encoding="utf-8",
+    )
+    output = tmp_path / "dist"
+    build_project(manifest_path, output, cache_dir=tmp_path / "cache", offline=True)
+    meta = json.loads((output / "metadata.json").read_text(encoding="utf-8"))
+    assert meta[f"{disabled}_tags"] == []
+    assert [item["tag"] for item in meta[f"{enabled}_tags"]] == ["demo"]
+
+
 def test_unprefixed_domain_upstream_requires_default_source(tmp_path: Path) -> None:
     manifest_path = tmp_path / "manifest.yaml"
     manifest_path.write_text(
