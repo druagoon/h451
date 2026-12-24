@@ -141,17 +141,17 @@ def parse_rule_spec(spec: str, *, allow_attrs: bool = True) -> DomainRule:
         raise ValueError("Empty rule specification")
 
     attrs: list[str] = []
-    if not cleaned.lower().startswith(("regexp:", "regex:")):
+    rule_body = cleaned
+    is_regex = cleaned.lower().startswith(("regexp:", "regex:"))
+    if not is_regex and allow_attrs:
         parts = cleaned.split()
         rule_body = parts[0]
         for token in parts[1:]:
             if not token.startswith("@") or len(token) == 1:
                 raise ValueError(f"Unexpected token {token!r} in rule spec {spec!r}; expected '@attr'")
-            if not allow_attrs:
-                raise ValueError(f"Domain exclusions do not support attributes: {token!r}")
             attrs.append(token[1:])
-    else:
-        rule_body = cleaned
+    elif not is_regex and re.search(r"\s@", cleaned):
+        raise ValueError(f"Domain exclusions do not support attributes: {spec!r}")
 
     kind = DomainType.SUFFIX
     value = rule_body

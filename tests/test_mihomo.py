@@ -1,75 +1,53 @@
-"""Exercise the release configuration with the actual Mihomo parser."""
+"""Exercise the release check with built providers and a real Mihomo binary."""
 
-import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-import yaml
+
+from h451.pipeline import build_project
 
 
-@pytest.fixture
-def mihomo() -> str:
+@pytest.mark.parametrize(
+    ("rule", "valid"),
+    [
+        ("PROCESS-NAME,Example.exe", True),
+        ("PROCES-NAME,Example.exe", False),
+        ("MATCH,DIRECT", False),
+        ("RULE-SET,extra-demo", False),
+    ],
+)
+def test_clash_provider_rules(tmp_path: Path, rule: str, valid: bool) -> None:
     binary = os.environ.get("MIHOMO") or shutil.which("mihomo")
     if not binary:
         pytest.skip("Set MIHOMO or install mihomo to run the client checks")
-    return binary
 
+    manifest = tmp_path / "manifest.yaml"
+    manifest.write_text(
+        """version: 1
+sources: {}
+domains: {}
+targets:
+  clash:
+    output_dir: providers
+extras:
+  clash:
+    demo:
+      local: [demo.txt]
+""",
+        encoding="utf-8",
+    )
+    (tmp_path / "demo.txt").write_text(f"clash:{rule}\nclash:IP-CIDR,192.0.2.0/24,no-resolve\n", encoding="utf-8")
+    dist = tmp_path / "dist"
+    build_project(manifest, dist, cache_dir=tmp_path / "cache", offline=True)
 
-def _direct_rule(rule: str) -> str:
-    # A classical provider omits the policy, which precedes any no-resolve option.
-    body, _, option = rule.rpartition(",")
-    if "," in body and option.strip().lower() == "no-resolve":
-        return f"{body},DIRECT,no-resolve"
-    return f"{rule},DIRECT"
-
-
-def _check_config(mihomo: str, dist: Path, config: Path) -> subprocess.CompletedProcess[str]:
-    meta = json.loads((dist / "metadata.json").read_text(encoding="utf-8"))
-    rules: list[str] = []
-    providers = {}
-    for item in meta["geosite_tags"]:
-        tag = item["tag"]
-        rules.append(f"GEOSITE,{tag},DIRECT")
-        rules.extend(f"GEOSITE,{tag}@{attr},DIRECT" for attr in item["attrs"])
-
-    for item in meta["clash_extras"]:
-        name = item["name"]
-        path = f"clash/{name}.yaml"
-        providers[f"extra-{name}"] = {"type": "file", "behavior": "classical", "path": path}
-        rules.append(f"RULE-SET,extra-{name},DIRECT")
-        # Mihomo -t checks file provider references without loading their payloads.
-        payload = yaml.safe_load((dist / path).read_text(encoding="utf-8"))["payload"]
-        assert len(payload) == item["count"], path
-        rules.extend(_direct_rule(rule) for rule in payload)
-
-    rules.extend(f"GEOIP,{item['tag']},DIRECT,no-resolve" for item in meta["geoip_tags"])
-    rules.append("MATCH,DIRECT")
-    data = {"geodata-mode": True, "geo-auto-update": False, "rule-providers": providers, "rules": rules}
-    config.write_text(yaml.safe_dump(data), encoding="utf-8")
-    return subprocess.run([mihomo, "-t", "-d", dist, "-f", config], capture_output=True, text=True, check=False)
-
-
-def test_release_artifacts(mihomo: str, tmp_path: Path) -> None:
-    if "H451_DIST" not in os.environ:
-        pytest.skip("Set H451_DIST to the build output to check release artifacts")
-    result = _check_config(mihomo, Path(os.environ["H451_DIST"]), tmp_path / "smoke.yaml")
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-@pytest.mark.parametrize("kind", ["PROCESS-NAME", "PROCES-NAME"])
-def test_clash_provider_rules(mihomo: str, tmp_path: Path, kind: str) -> None:
-    meta = {"geosite_tags": [], "geoip_tags": [], "clash_extras": [{"name": "demo", "count": 2}]}
-    (tmp_path / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
-    (tmp_path / "clash").mkdir()
-    payload = [f"{kind},Example.exe", "IP-CIDR,192.0.2.0/24,no-resolve"]
-    (tmp_path / "clash/demo.yaml").write_text(yaml.safe_dump({"payload": payload}), encoding="utf-8")
-
-    result = _check_config(mihomo, tmp_path, tmp_path / "smoke.yaml")
+    script = Path(__file__).resolve().parents[1] / "scripts/check_mihomo.py"
+    result = subprocess.run([sys.executable, script, binary, dist], capture_output=True, text=True, check=False)
     log = result.stdout + result.stderr
-    if kind == "PROCESS-NAME":
+    if valid:
         assert result.returncode == 0, log
     else:
-        assert result.returncode != 0 and kind in log, log
+        assert result.returncode != 0 and rule in log, log

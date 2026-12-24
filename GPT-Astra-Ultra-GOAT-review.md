@@ -4,7 +4,7 @@
 
 ## 1. Make Mihomo check the generated Clash rules
 
-In the [release workflow](.github/workflows/release-rules.yml#L67-L101), the smoke test references
+In the [release workflow](https://github.com/druagoon/h451/blob/4780356c5e3280600b021814cc9e64ca16de7541/.github/workflows/release-rules.yml#L67-L101), the smoke test references
 each rule provider by name. With Mihomo v1.19.35, the test still passed when a provider contained
 `PROCES-NAME,Example.exe`. Mihomo rejected the same typo when it parsed the rule directly.
 
@@ -15,7 +15,7 @@ Add a regression test that accepts `PROCESS-NAME,Example.exe` and fails if the s
 
 ## 2. Reject unsupported attributes on domain exclusions
 
-The [DSL parser](src/h451/sources/dsl.py#L143-L167) treats `example.com @cn` as a literal domain
+The [DSL parser](https://github.com/druagoon/h451/blob/4780356c5e3280600b021814cc9e64ca16de7541/src/h451/sources/dsl.py#L143-L167) treats `example.com @cn` as a literal domain
 when parsing `!example.com @cn`. The exclusion silently leaves `example.com` in the output.
 
 Reuse the existing token parsing for non-regex rules. When `allow_attrs=False`, report a clear
@@ -28,7 +28,7 @@ error for a trailing attribute. Keep regular expressions intact.
 
 ## 3. Keep metadata consistent with enabled targets
 
-The [metadata builder](src/h451/pipeline.py#L634-L646) checks each ruleset's targets but overlooks
+The [metadata builder](https://github.com/druagoon/h451/blob/4780356c5e3280600b021814cc9e64ca16de7541/src/h451/pipeline.py#L634-L646) checks each ruleset's targets but overlooks
 the global switches. It can list tags for a database the build never generated.
 
 Use the existing target settings to keep both keys in `metadata.json` and return an empty

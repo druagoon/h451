@@ -52,7 +52,7 @@ jobs:
           gunzip -f /tmp/mihomo.gz
           chmod +x /tmp/mihomo
           /tmp/mihomo -v
-          MIHOMO=/tmp/mihomo H451_DIST=dist uv run pytest -q tests/test_mihomo.py
+          uv run python scripts/check_mihomo.py /tmp/mihomo dist
 
       - name: Check for artifact changes against release branch
         id: check_diff
