@@ -66,6 +66,17 @@ def test_parse_dsl_all_constructs() -> None:
     )
 
 
+def test_domain_exclusions_reject_attributes_but_preserve_regex() -> None:
+    with pytest.raises(ValueError, match=r"rules\.txt:2: Domain exclusions do not support attributes"):
+        parse_dsl("example.com @cn\n!example.com @cn", source_name="rules.txt")
+
+    parsed = parse_dsl("!example.com\n!regexp:^foo @cn$")
+    assert parsed.domain_excludes == (
+        DomainRule(DomainType.SUFFIX, "example.com"),
+        DomainRule(DomainType.REGEX, "^foo @cn$"),
+    )
+
+
 def test_parse_rule_spec_and_clash_extra_errors() -> None:
     with pytest.raises(ValueError, match="Unsupported rule prefix"):
         parse_rule_spec("unknown:example.com")

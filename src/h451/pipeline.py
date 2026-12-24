@@ -634,7 +634,7 @@ def build_project(
         "geosite_tags": [
             {"tag": rs.name, "attrs": list(rs.attrs), "count": len(rs.rules)}
             for rs in resolved_domains
-            if TargetName.GEOSITE.value in rs.targets
+            if manifest.targets.geosite.enabled and TargetName.GEOSITE.value in rs.targets
         ],
         "geoip_tags": [
             {
@@ -642,7 +642,9 @@ def build_project(
                 "count": sum(1 for rule in rs.rules if rule.kind is not IPType.ASN),
             }
             for rs in resolved_ips
-            if TargetName.GEOIP.value in rs.targets and any(rule.kind is not IPType.ASN for rule in rs.rules)
+            if manifest.targets.geoip.enabled
+            and TargetName.GEOIP.value in rs.targets
+            and any(rule.kind is not IPType.ASN for rule in rs.rules)
         ],
         "clash_extras": [
             {"name": rs.name, "count": len(rs.rules)} for rs in resolved_clash_extras if manifest.targets.clash.enabled

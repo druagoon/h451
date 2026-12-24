@@ -51,54 +51,8 @@ jobs:
           curl -fsSL --retry 3 --retry-delay 2 -o /tmp/mihomo.gz "$URL"
           gunzip -f /tmp/mihomo.gz
           chmod +x /tmp/mihomo
-
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-
-          meta = json.loads(Path("dist/metadata.json").read_text(encoding="utf-8"))
-          lines = [
-              "mixed-port: 7890",
-              "mode: rule",
-              "geodata-mode: true",
-              "geo-auto-update: false",
-          ]
-
-          clash_extras = meta.get("clash_extras", [])
-          if clash_extras:
-              lines.append("rule-providers:")
-              for item in clash_extras:
-                  name = item["name"]
-                  lines.extend([
-                      f"  extra-{name}:",
-                      "    type: file",
-                      "    behavior: classical",
-                      f"    path: ./clash/{name}.yaml",
-                  ])
-
-          lines.append("rules:")
-          for item in meta.get("geosite_tags", []):
-              tag = item["tag"]
-              lines.append(f"  - GEOSITE,{tag},DIRECT")
-              for attr in item["attrs"]:
-                  lines.append(f"  - GEOSITE,{tag}@{attr},DIRECT")
-
-          for item in clash_extras:
-              name = item["name"]
-              lines.append(f"  - RULE-SET,extra-{name},DIRECT")
-
-          for item in meta.get("geoip_tags", []):
-              tag = item["tag"]
-              lines.append(f"  - GEOIP,{tag},DIRECT,no-resolve")
-
-          lines.append("  - MATCH,DIRECT")
-          lines.append("")
-
-          Path("/tmp/mihomo-smoke.yaml").write_text("\n".join(lines), encoding="utf-8")
-          PY
-
           /tmp/mihomo -v
-          /tmp/mihomo -t -d dist -f /tmp/mihomo-smoke.yaml
+          MIHOMO=/tmp/mihomo H451_DIST=dist uv run pytest -q tests/test_mihomo.py
 
       - name: Check for artifact changes against release branch
         id: check_diff
