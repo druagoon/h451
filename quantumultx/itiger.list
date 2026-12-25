@@ -1,0 +1,21 @@
+# Ruleset: itiger
+# Default Policy: iTiger
+# Total Rules: 17
+# Skipped Regex Rules: 1
+HOST-SUFFIX,itiger.cn,iTiger
+HOST-SUFFIX,itiger.com,iTiger
+HOST-SUFFIX,itigergrowth.com,iTiger
+HOST-SUFFIX,itigergrowtha.com,iTiger
+HOST-SUFFIX,itigerup.com,iTiger
+HOST-SUFFIX,laohu8.com,iTiger
+HOST-SUFFIX,skytigris.cn,iTiger
+HOST-SUFFIX,tigerbbs.cn,iTiger
+HOST-SUFFIX,tigerbbs.com,iTiger
+HOST-SUFFIX,tigerbrokers.com.au,iTiger
+HOST-SUFFIX,tigerbrokers.com.sg,iTiger
+HOST-SUFFIX,tigersecurities.com,iTiger
+HOST-SUFFIX,tigertech.net,iTiger
+HOST-SUFFIX,tigertech.sg,iTiger
+HOST-SUFFIX,tigrwd.com,iTiger
+HOST-SUFFIX,xiaohu8.com,iTiger
+HOST-WILDCARD,laohu?.com,iTiger

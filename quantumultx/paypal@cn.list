@@ -1,0 +1,15 @@
+# Ruleset: paypal@cn
+# Default Policy: China
+# Total Rules: 12
+HOST-SUFFIX,anfutong.cn,China
+HOST-SUFFIX,anfutong.com.cn,China
+HOST-SUFFIX,beibao.cn,China
+HOST-SUFFIX,beibao.com.cn,China
+HOST-SUFFIX,paypal.com.cn,China
+HOST-SUFFIX,paypal.net.cn,China
+HOST-SUFFIX,paypal.org.cn,China
+HOST-SUFFIX,paypalcommunity.cn,China
+HOST-SUFFIX,paypalhere.cn,China
+HOST-SUFFIX,paypalhere.com.cn,China
+HOST-SUFFIX,xn--bnq297cix3a.cn,China
+HOST-SUFFIX,xoom.net.cn,China

@@ -1,0 +1,304 @@
+{
+  "clash_extras": [
+    {
+      "count": 3,
+      "name": "game"
+    },
+    {
+      "count": 5,
+      "name": "download"
+    }
+  ],
+  "content_hash": "86265f1966ba2b952b16c63305e0deb91a25943d82f46b58c3b58d43fc1a5c91",
+  "defaults": {
+    "domains": {
+      "targets": [
+        "geosite",
+        "quantumultx"
+      ],
+      "upstream_source": "metacubex"
+    },
+    "ips": {
+      "targets": [
+        "geoip",
+        "quantumultx"
+      ],
+      "upstream_source": "metacubex_geoip"
+    }
+  },
+  "files": {
+    "clash/download.yaml": "d55425e4e70ee1b2b916f3c3df7f8949a8ff0f8538bdf4093951d8571904e0dc",
+    "clash/game.yaml": "3bc3304a09e0688c35558446086b17cc955bd77f365933b3b9ae1c67f65c72db",
+    "geoip.dat": "81790ab21dafa9469e0dab84f1420c2e527c14ed3e380259496662378d12d148",
+    "geoip.dat.sha256sum": "6b15f64dbf37a6dd845a796cb26da983e5d01a144ec132630bc5b0cb4345a269",
+    "geosite.dat": "feb1c1e38e0bea83c849a5799a4535bb949c876914b6a5a8ef619eb8b1bf833d",
+    "geosite.dat.sha256sum": "74db010070aef7ef079c93551437c9bf87f9cb5820d132c01e5b0ca4c3ac8951",
+    "quantumultx/amazon.list": "132bc78b02dd57c2467845111265e4992ee3db8a114fcf030467d75f91cb11bf",
+    "quantumultx/anthropic.list": "a8c75426e2ab8e3f0d3e87706696905223de26d81a770c880948b6ea88ae5a04",
+    "quantumultx/apple-intelligence.list": "8f6cb980d39595b735f1d8a636844989dbe44408b19cad0d649c3b1fe1bb0ed0",
+    "quantumultx/apple.list": "3620b9a1128ad67877cbfca5b12f26850d8366b3a019042236fe75d9f88fc9b8",
+    "quantumultx/apple@cn.list": "10995c4ac2d88b7f7e0cbc0d7146464fad29364d7c4b71ee456613a3320495f4",
+    "quantumultx/bank.list": "f442df4299c8ea7badf1976db008046c4ecc5a4eb7d38e8d4ccba45fabff625a",
+    "quantumultx/broker.list": "752ab3cc3189ed5b1040dda029306de850a4481c03e93ee6abef3f57984f7742",
+    "quantumultx/category-ads-all.list": "a863fb071ff9175c1186ed22497e33c84f3b5804955158f97c5c8e0cf3a436b2",
+    "quantumultx/category-ai-!cn.list": "c3451598a23d8f6743c06098ddc8ae208a59891a0de472fdb3aeb04361506937",
+    "quantumultx/category-porn.list": "3c74b3aa21d36fbbe736e001907958959be46c09201b5e431a8389e24cbfed96",
+    "quantumultx/category-telemetry.list": "e810ea3d6c92c4440527560d077447ebcd9e2f5f153f5b6c27e105f33b3243a9",
+    "quantumultx/chief.list": "9c17393fa4689f929ae42efc4d6e3ab4cc277e6dc143f2ca272853b69e80daca",
+    "quantumultx/cn-lite.list": "3a05a6fff26cb24d64fd166582fef82e63853d4ba822364340584152dcce983c",
+    "quantumultx/download.list": "3538ba3d506a5d438a4dbeb64238232c9f66e8b4efd0fabfb6642034f92c0e39",
+    "quantumultx/ebay.list": "c3498215796eafd3da8f2c9008d4ea07490094968416526d891c52e6be6dfc8e",
+    "quantumultx/ebay@cn.list": "a5277de0e7af250d217c81630c7aa12987794a1edb16b73a7cfe51b26a4bc6ad",
+    "quantumultx/futu.list": "a70b807450649bc1a4df2f922959b579eb1976b80f7bd309191b47c32aac6f02",
+    "quantumultx/game.list": "768b7133551ac6e7c8023b482a197264a073795186cbb6ba28e87143f0726e9d",
+    "quantumultx/github.list": "e2a95e181c6ff4945dc585a6085f370e7ab46c1b2f0fd541a5289c5e8ec4f7c2",
+    "quantumultx/google.list": "4094f2164dc0b53c892b1d7d458a5b3642686db35c7f147dfdfbf1f8b6da7f6e",
+    "quantumultx/ibkr.list": "d9ec9435a3bcea5883d121e095cb5235760d620afdfb24adb06f8f7795da4c0d",
+    "quantumultx/ifast.list": "71779df612081ef2c7be47a5d859e46c1756e6434489320e915ea61586607030",
+    "quantumultx/ip/broker.list": "66d7b642569c5334b4f2111cb1e9ea64ae4a67803f415e6b354da2ac9b8941e6",
+    "quantumultx/ip/google.list": "d6dde0faf8c23364b85d6a4e6e494e6ce44335ab4c868e877498f51b68c6b482",
+    "quantumultx/ip/private.list": "212f69cc772d9ededc9b5e7b89ad8d9d80dbe2da371ef67f0e37b003d3eeeee1",
+    "quantumultx/ip/telegram.list": "1f9368f57029b346672c1a23a084d5c32eaf447ccdb0b22d40b0339509710df7",
+    "quantumultx/ip/twitter.list": "f3d728fd1d6603769b034db8c8efd98ac18477d668265613b37e61665a2e0db6",
+    "quantumultx/itiger.list": "b2e413b8b7b7ed978e90b715e653cd93d4ae5c422eca198d218ae6149bf139c1",
+    "quantumultx/microsoft.list": "af0ac97a7ad3fe5f27c5989fa9b77d92cbd4234381b7743cb1bbc8d596fc0a8a",
+    "quantumultx/ocbc.list": "a345e4b266bfb66f2c4a9c9abf3149e0de77be5ae39707c9d628557ba4298488",
+    "quantumultx/onedrive.list": "955b4099091bb1e47e066565d542eeee057feda16a673f111cc214f031370e0e",
+    "quantumultx/openai.list": "aa736ab1f883f577b22e0e60fc8df2acdecdd4ff728956ae35d8b2e2720ea05d",
+    "quantumultx/paypal.list": "7d45a24949f11cb595211091c07b9096f9550a13334d641642317bd887360f5a",
+    "quantumultx/paypal@cn.list": "3bdc121f94db6935635f6e79bb0555874e982b684430a91ead232d946b9806a2",
+    "quantumultx/private.list": "6830813c39f2ee8e0cfe9a9ebf8067271c050771dbe4d27e8f3c37b50c2605f7",
+    "quantumultx/telegram.list": "bae760e7a13f3b75786c5e7e5766b99732e152e606b2a0d2c1f94e9804fdd19f",
+    "quantumultx/tiktok.list": "fe48c4e297cdf7ce7fe9b854b119c0a254cff57f7fdba88916798a9cfe3d3e51",
+    "quantumultx/twitch.list": "40eee4001b942c2e04237a5b7701badf8daf1da8b014aa1e90926cd9002ebb6b",
+    "quantumultx/twitter.list": "3a23189e5a860be463ff047733d10cd1a1f68a4f38798c7be62350ca4a02fe02",
+    "quantumultx/wise.list": "13e84a7779488e65669c2786bf24741d6dfa135fe6368b1d1e1f79e108a3ecb5",
+    "quantumultx/youtube.list": "bb7b3db915ddb1c72d07314bbde5c4295c74518895a854f624b5d6bfed800a16"
+  },
+  "geoip_tags": [
+    {
+      "count": 28,
+      "tag": "private"
+    },
+    {
+      "count": 12,
+      "tag": "telegram"
+    },
+    {
+      "count": 20,
+      "tag": "twitter"
+    },
+    {
+      "count": 6698,
+      "tag": "google"
+    },
+    {
+      "count": 64,
+      "tag": "broker"
+    },
+    {
+      "count": 5404,
+      "tag": "cn"
+    },
+    {
+      "count": 16210,
+      "tag": "hk"
+    },
+    {
+      "count": 4947,
+      "tag": "tw"
+    },
+    {
+      "count": 18013,
+      "tag": "sg"
+    },
+    {
+      "count": 18513,
+      "tag": "jp"
+    },
+    {
+      "count": 25537,
+      "tag": "ru"
+    }
+  ],
+  "geosite_tags": [
+    {
+      "attrs": [],
+      "count": 243,
+      "tag": "category-telemetry"
+    },
+    {
+      "attrs": [],
+      "count": 6861,
+      "tag": "category-ads-all"
+    },
+    {
+      "attrs": [],
+      "count": 136,
+      "tag": "private"
+    },
+    {
+      "attrs": [],
+      "count": 6673,
+      "tag": "category-porn"
+    },
+    {
+      "attrs": [],
+      "count": 5,
+      "tag": "apple-intelligence"
+    },
+    {
+      "attrs": [
+        "cn"
+      ],
+      "count": 1668,
+      "tag": "apple"
+    },
+    {
+      "attrs": [],
+      "count": 56,
+      "tag": "download"
+    },
+    {
+      "attrs": [],
+      "count": 35,
+      "tag": "twitch"
+    },
+    {
+      "attrs": [],
+      "count": 179,
+      "tag": "youtube"
+    },
+    {
+      "attrs": [],
+      "count": 40,
+      "tag": "tiktok"
+    },
+    {
+      "attrs": [],
+      "count": 17,
+      "tag": "game"
+    },
+    {
+      "attrs": [],
+      "count": 21,
+      "tag": "anthropic"
+    },
+    {
+      "attrs": [],
+      "count": 30,
+      "tag": "openai"
+    },
+    {
+      "attrs": [],
+      "count": 254,
+      "tag": "category-ai-!cn"
+    },
+    {
+      "attrs": [],
+      "count": 64,
+      "tag": "github"
+    },
+    {
+      "attrs": [],
+      "count": 21,
+      "tag": "telegram"
+    },
+    {
+      "attrs": [],
+      "count": 24,
+      "tag": "twitter"
+    },
+    {
+      "attrs": [
+        "cn"
+      ],
+      "count": 364,
+      "tag": "ebay"
+    },
+    {
+      "attrs": [
+        "cn"
+      ],
+      "count": 245,
+      "tag": "paypal"
+    },
+    {
+      "attrs": [],
+      "count": 19,
+      "tag": "ifast"
+    },
+    {
+      "attrs": [],
+      "count": 1,
+      "tag": "ocbc"
+    },
+    {
+      "attrs": [],
+      "count": 2,
+      "tag": "wise"
+    },
+    {
+      "attrs": [],
+      "count": 22,
+      "tag": "bank"
+    },
+    {
+      "attrs": [],
+      "count": 14,
+      "tag": "chief"
+    },
+    {
+      "attrs": [],
+      "count": 23,
+      "tag": "futu"
+    },
+    {
+      "attrs": [],
+      "count": 26,
+      "tag": "ibkr"
+    },
+    {
+      "attrs": [],
+      "count": 18,
+      "tag": "itiger"
+    },
+    {
+      "attrs": [],
+      "count": 163,
+      "tag": "broker"
+    },
+    {
+      "attrs": [],
+      "count": 240,
+      "tag": "amazon"
+    },
+    {
+      "attrs": [],
+      "count": 11,
+      "tag": "onedrive"
+    },
+    {
+      "attrs": [],
+      "count": 713,
+      "tag": "microsoft"
+    },
+    {
+      "attrs": [],
+      "count": 971,
+      "tag": "google"
+    },
+    {
+      "attrs": [],
+      "count": 108633,
+      "tag": "cn"
+    }
+  ],
+  "sources": {
+    "217heidai": "d91e2c247f9ec0c6d8d3aeb87aa1508de0fd45f596d958c28f858e61b46b8964",
+    "forecho_broker": "a2c0339da0f8c4feb605b0e803ef47d126e1be58b701b3e234b62a003ff18596",
+    "metacubex": "d2102ff074f10e8ebdd5d53e34af7c75a72cb1226ae041427e129c43f49eae67",
+    "metacubex_geoip": "ee2eef2e340ee28729eb2a81929e20fc4662a98151f893f1a04bf4b275606ffc"
+  },
+  "version": 1
+}

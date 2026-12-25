@@ -1,0 +1,14 @@
+# Ruleset: onedrive
+# Default Policy: OneDrive
+# Total Rules: 11
+HOST-SUFFIX,1drv.com,OneDrive
+HOST-SUFFIX,1drv.ms,OneDrive
+HOST-SUFFIX,livefilestore.com,OneDrive
+HOST-SUFFIX,onedrive.co,OneDrive
+HOST-SUFFIX,onedrive.co.uk,OneDrive
+HOST-SUFFIX,onedrive.com,OneDrive
+HOST-SUFFIX,onedrive.eu,OneDrive
+HOST-SUFFIX,onedrive.live.com,OneDrive
+HOST-SUFFIX,onedrive.net,OneDrive
+HOST-SUFFIX,onedrive.org,OneDrive
+HOST-SUFFIX,storage.live.com,OneDrive

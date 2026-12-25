@@ -1,0 +1,7 @@
+# Ruleset: game
+# Behavior: classical
+# Total Rules: 3
+payload:
+  - PROCESS-NAME,CurseForge.exe
+  - PROCESS-NAME,Curse.Agent.Host.exe
+  - PROCESS-NAME,Archon App.exe
