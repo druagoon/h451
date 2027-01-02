@@ -1,0 +1,40 @@
+# Ruleset: ebay@cn
+# Default Policy: China
+# Total Rules: 37
+HOST-SUFFIX,adcommerce.cn,China
+HOST-SUFFIX,appforebay.cn,China
+HOST-SUFFIX,connectcommerce.cn,China
+HOST-SUFFIX,connectcommerce.com.cn,China
+HOST-SUFFIX,connectedcommerce.cn,China
+HOST-SUFFIX,cyber-bay.cn,China
+HOST-SUFFIX,cyber-bay.com.cn,China
+HOST-SUFFIX,ebay.cn,China
+HOST-SUFFIX,ebay.com.cn,China
+HOST-SUFFIX,ebay.net.cn,China
+HOST-SUFFIX,ebay.org.cn,China
+HOST-SUFFIX,ebay.yn.cn,China
+HOST-SUFFIX,ebay.zj.cn,China
+HOST-SUFFIX,ebayadvertising.cn,China
+HOST-SUFFIX,ebayclassifieds.cn,China
+HOST-SUFFIX,ebayclassifieds.com.cn,China
+HOST-SUFFIX,ebaydesc.cn,China
+HOST-SUFFIX,ebaydesc.com.cn,China
+HOST-SUFFIX,ebaydns.cn,China
+HOST-SUFFIX,ebayenterprise.cn,China
+HOST-SUFFIX,ebayenterprise.com.cn,China
+HOST-SUFFIX,ebaymotors.cn,China
+HOST-SUFFIX,ebaymotors.com.cn,China
+HOST-SUFFIX,ebaypedia.cn,China
+HOST-SUFFIX,ebaypedia.com.cn,China
+HOST-SUFFIX,ebayshopping.cn,China
+HOST-SUFFIX,ebayshopping.com.cn,China
+HOST-SUFFIX,ebaystatic.cn,China
+HOST-SUFFIX,ebaystores.cn,China
+HOST-SUFFIX,half.com.cn,China
+HOST-SUFFIX,kijijidns.cn,China
+HOST-SUFFIX,kijijidns.com.cn,China
+HOST-SUFFIX,mobileinternational.com.cn,China
+HOST-SUFFIX,prostores.cn,China
+HOST-SUFFIX,prostores.com.cn,China
+HOST-SUFFIX,terapeak.cn,China
+HOST-SUFFIX,xn--7hvy28f.cn,China

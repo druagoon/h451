@@ -1,0 +1,38 @@
+# Ruleset: twitch
+# Default Policy: Streaming
+# Total Rules: 35
+HOST,d1g1f25tn8m2e6.cloudfront.net,Streaming
+HOST,d1m7jfoe9zdc1j.cloudfront.net,Streaming
+HOST,d1mhjrowxxagfy.cloudfront.net,Streaming
+HOST,d1ndex63qxojbr.cloudfront.net,Streaming
+HOST,d1oca24q5dwo6d.cloudfront.net,Streaming
+HOST,d1w2poirtb3as9.cloudfront.net,Streaming
+HOST,d1xhnb4ptk05mw.cloudfront.net,Streaming
+HOST,d1ymi26ma8va5x.cloudfront.net,Streaming
+HOST,d2aba1wr3818hz.cloudfront.net,Streaming
+HOST,d2dylwb3shzel1.cloudfront.net,Streaming
+HOST,d2e2de1etea730.cloudfront.net,Streaming
+HOST,d2nvs31859zcd8.cloudfront.net,Streaming
+HOST,d2um2qdswy1tb0.cloudfront.net,Streaming
+HOST,d2vjef5jvl6bfs.cloudfront.net,Streaming
+HOST,d2xmjdvx03ij56.cloudfront.net,Streaming
+HOST,d36nr0u3xmc4mm.cloudfront.net,Streaming
+HOST,d3aqoihi2n8ty8.cloudfront.net,Streaming
+HOST,d3c27h4odz752x.cloudfront.net,Streaming
+HOST,d3stzm2eumvgb4.cloudfront.net,Streaming
+HOST,d3vd9lfkzbru3h.cloudfront.net,Streaming
+HOST,d6d4ismr40iw.cloudfront.net,Streaming
+HOST,d6tizftlrpuof.cloudfront.net,Streaming
+HOST,ddacn6pr5v0tl.cloudfront.net,Streaming
+HOST,dgeft87wbj63p.cloudfront.net,Streaming
+HOST,dqrpb9wgowsf5.cloudfront.net,Streaming
+HOST,ds0h3roq6wcgc.cloudfront.net,Streaming
+HOST,dykkng5hnh52u.cloudfront.net,Streaming
+HOST-SUFFIX,ext-twitch.tv,Streaming
+HOST-SUFFIX,jtvnw.net,Streaming
+HOST-SUFFIX,live-video.net,Streaming
+HOST-SUFFIX,ttvnw.net,Streaming
+HOST-SUFFIX,twitch.tv,Streaming
+HOST-SUFFIX,twitchcdn.net,Streaming
+HOST-SUFFIX,twitchcon.com,Streaming
+HOST-SUFFIX,twitchsvc.net,Streaming

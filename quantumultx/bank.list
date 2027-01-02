@@ -1,0 +1,25 @@
+# Ruleset: bank
+# Default Policy: Bank
+# Total Rules: 22
+HOST-SUFFIX,fsmone.com,Bank
+HOST-SUFFIX,fsmone.com.hk,Bank
+HOST-SUFFIX,fsmone.com.my,Bank
+HOST-SUFFIX,fundsupermart.com,Bank
+HOST-SUFFIX,ifastcapital.com.my,Bank
+HOST-SUFFIX,ifastcorp.com,Bank
+HOST-SUFFIX,ifastfinancial.co.in,Bank
+HOST-SUFFIX,ifastfinancial.com,Bank
+HOST-SUFFIX,ifastfinancial.com.hk,Bank
+HOST-SUFFIX,ifastgb.com,Bank
+HOST-SUFFIX,ifastglobalview.com,Bank
+HOST-SUFFIX,ifastgm.com.hk,Bank
+HOST-SUFFIX,ifastgm.com.sg,Bank
+HOST-SUFFIX,ifastgp.com,Bank
+HOST-SUFFIX,ifastgp.com.hk,Bank
+HOST-SUFFIX,ifastnetwork.com,Bank
+HOST-SUFFIX,ifastps.com.cn,Bank
+HOST-SUFFIX,ifasttv.com,Bank
+HOST-SUFFIX,ocbc.com,Bank
+HOST-SUFFIX,transferwise.com,Bank
+HOST-SUFFIX,wise.com,Bank
+HOST-SUFFIX,zimperium.com,Bank

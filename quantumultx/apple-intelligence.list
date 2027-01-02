@@ -1,0 +1,8 @@
+# Ruleset: apple-intelligence
+# Default Policy: AppleProxy
+# Total Rules: 5
+HOST,apple-relay.apple.com,AppleProxy
+HOST,apple-relay.cloudflare.com,AppleProxy
+HOST,apple-relay.fastly-edge.com,AppleProxy
+HOST,apple-relay.mask.apple-dns.net,AppleProxy
+HOST,gspe1-ssl.ls.apple.com,AppleProxy

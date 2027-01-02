@@ -1,0 +1,9 @@
+# Ruleset: download
+# Behavior: classical
+# Total Rules: 5
+payload:
+  - AND,((DOMAIN-REGEX,^cdn\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+  - AND,((DOMAIN-REGEX,^cdn[-0-9][a-z0-9-]*\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+  - AND,((DOMAIN-WILDCARD,releases.*),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+  - AND,((DOMAIN-REGEX,^dl[0-9]*\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))
+  - AND,((DOMAIN-REGEX,^downloads?[0-9]*\.[^.]+\.),(NOT,((GEOSITE,cn))),(NOT,((DOMAIN-SUFFIX,cn))))

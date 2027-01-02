@@ -1,0 +1,4 @@
+# Ruleset: ocbc
+# Default Policy: OCBC
+# Total Rules: 1
+HOST-SUFFIX,ocbc.com,OCBC
